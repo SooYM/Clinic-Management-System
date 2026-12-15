@@ -16,6 +16,59 @@ declare global {
   }
 }
 
+const THEME_STORAGE_KEY = 'clinic2.theme.preference';
+
+let themeListenerBound = false;
+
+function applyThemePreference(next: Appearance) {
+  if (typeof document === 'undefined') return;
+  const pref: Appearance = next === 'light' || next === 'dark' ? next : 'system';
+  try {
+    if (pref === 'system') localStorage.removeItem(THEME_STORAGE_KEY);
+    else localStorage.setItem(THEME_STORAGE_KEY, pref);
+  } catch {
+    // Ignore storage failures in restricted contexts.
+  }
+  document.documentElement.dataset.appearance = pref;
+  const dark =
+    pref === 'dark' ||
+    (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+  else document.documentElement.removeAttribute('data-theme');
+  window.dispatchEvent(new Event('clinic-appearance-change'));
+}
+
+export function initThemePreference() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  let pref: Appearance = 'system';
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'light' || saved === 'dark') pref = saved;
+  } catch {
+    // Ignore storage failures.
+  }
+  document.documentElement.dataset.appearance = pref;
+  const dark =
+    pref === 'dark' ||
+    (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+  else document.documentElement.removeAttribute('data-theme');
+  window.clinicTheme = { setPreference: applyThemePreference };
+  if (!themeListenerBound) {
+    themeListenerBound = true;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    mq.addEventListener?.('change', () => {
+      if ((document.documentElement.dataset.appearance || 'system') === 'system') {
+        applyThemePreference('system');
+      }
+    });
+  }
+}
+
+export function setThemePreference(next: Appearance) {
+  applyThemePreference(next);
+}
+
 function getAppearance(): Appearance {
   if (typeof document === 'undefined') return 'system';
   const value = document.documentElement.dataset.appearance;
@@ -189,7 +242,7 @@ export function LiquidThemeSwitch() {
     setDark(nextDark);
     setComplete(nextDark ? 100 : 0);
     setDelta(0);
-    window.clinicTheme?.setPreference(nextDark ? 'dark' : 'light');
+    setThemePreference(nextDark ? 'dark' : 'light');
     window.setTimeout(() => {
       setActive(false);
       setPressed(false);

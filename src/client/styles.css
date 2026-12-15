@@ -2246,6 +2246,9 @@ dd {
    ========================================================================== */
 
 :root {
+  --columns: 4;
+  --gutter: 16px;
+  --margin: 16px;
   --brand: #2563eb;
   --brand-hover: #1d4ed8;
   --brand-soft: #e0f2fe;
@@ -2281,6 +2284,7 @@ dd {
 }
 
 :root[data-theme='dark'] {
+  color-scheme: dark;
   --brand: #3b82f6;
   --brand-hover: #60a5fa;
   --brand-soft: rgba(59, 130, 246, 0.22);
@@ -2657,14 +2661,29 @@ html, body, .app-shell, .workspace {
 }
 
 /* Draggable Liquid Glass Section Tabs (.section-navigation + .tabs-liquid-pill) */
+.workspace-sections {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.workspace-sections > section {
+  display: grid;
+  gap: var(--gutter);
+  min-width: 0;
+}
+
 .section-navigation {
-  position: relative;
+  position: relative !important;
+  top: auto !important;
+  z-index: 2;
   display: inline-flex !important;
   flex-wrap: wrap;
   align-items: center;
+  justify-self: start;
   gap: 6px !important;
   padding: 6px !important;
-  margin-bottom: 16px !important;
+  margin-bottom: 0 !important;
   border-radius: 16px !important;
   background: var(--glass-elevated) !important;
   border: 1px solid var(--glass-border) !important;
@@ -2675,6 +2694,16 @@ html, body, .app-shell, .workspace {
   touch-action: none;
   user-select: none;
   max-width: 100%;
+}
+
+.demo-app .topbar {
+  top: var(--demo-banner-height);
+}
+
+:root[data-theme='dark'] .demo-banner {
+  background: rgba(16, 42, 39, 0.94) !important;
+  color: #a7f3d0 !important;
+  border-bottom: 1px solid rgba(52, 211, 153, 0.28) !important;
 }
 
 .section-navigation button {
@@ -2986,6 +3015,127 @@ input, select, textarea {
   border-color: var(--border) !important;
 }
 
+:root[data-theme='dark'] thead th {
+  background: color-mix(in srgb, var(--surface-subtle) 80%, transparent) !important;
+  color: var(--text-secondary) !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+
+:root[data-theme='dark'] tbody th {
+  background: transparent !important;
+  color: var(--text-primary) !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+
+:root[data-theme='dark'] tbody tr:last-child th,
+:root[data-theme='dark'] tbody tr:last-child td {
+  border-bottom: 0 !important;
+}
+
+:root[data-theme='dark'] select option {
+  background: #111c36;
+  color: #f8fafc;
+}
+
+:root[data-theme='dark'] .ticket {
+  color: #93c5fd !important;
+}
+
+:root[data-theme='dark'] dt,
+:root[data-theme='dark'] .section-description {
+  color: var(--text-secondary) !important;
+}
+
+:root[data-theme='dark'] dd {
+  color: var(--text-primary) !important;
+}
+
+:root[data-theme='dark'] .room,
+:root[data-theme='dark'] .queue-call-panel,
+:root[data-theme='dark'] .encounter-row,
+:root[data-theme='dark'] .consultation-history-row,
+:root[data-theme='dark'] .guide-topics details,
+:root[data-theme='dark'] .segmented,
+:root[data-theme='dark'] .search-suggestions {
+  background: color-mix(in srgb, var(--surface) 84%, transparent) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border) !important;
+}
+
+:root[data-theme='dark'] .room.occupied,
+:root[data-theme='dark'] .patient-banner,
+:root[data-theme='dark'] .encounter-row:hover,
+:root[data-theme='dark'] .encounter-row.selected,
+:root[data-theme='dark'] .segmented button.active {
+  background: color-mix(in srgb, var(--brand) 22%, var(--surface)) !important;
+  color: var(--text-primary) !important;
+  border-color: color-mix(in srgb, var(--brand) 48%, var(--border)) !important;
+}
+
+:root[data-theme='dark'] .allergies,
+:root[data-theme='dark'] .database-reset-warning {
+  background: rgba(248, 113, 113, 0.16) !important;
+  color: #fecaca !important;
+  border-color: rgba(248, 113, 113, 0.45) !important;
+}
+
+:root[data-theme='dark'] .notice.info {
+  background: rgba(59, 130, 246, 0.16) !important;
+  color: #bfdbfe !important;
+  border-color: rgba(96, 165, 250, 0.4) !important;
+}
+
+:root[data-theme='dark'] .notice.success {
+  background: rgba(74, 222, 128, 0.14) !important;
+  color: #bbf7d0 !important;
+  border-color: rgba(74, 222, 128, 0.4) !important;
+}
+
+:root[data-theme='dark'] .notice.warning,
+:root[data-theme='dark'] .tour-unavailable {
+  background: rgba(250, 204, 21, 0.15) !important;
+  color: #fef08a !important;
+  border-color: rgba(250, 204, 21, 0.4) !important;
+}
+
+:root[data-theme='dark'] .list-row,
+:root[data-theme='dark'] .document-result {
+  border-color: var(--border) !important;
+}
+
+:root[data-theme='dark'] .status {
+  background: rgba(148, 163, 184, 0.16);
+  color: #e2e8f0;
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+:root[data-theme='dark'] .status.called_to_room,
+:root[data-theme='dark'] .status.in_consultation,
+:root[data-theme='dark'] .status.issued {
+  background: rgba(59, 130, 246, 0.2);
+  color: #bfdbfe;
+  border-color: #60a5fa;
+}
+
+:root[data-theme='dark'] .status.registered,
+:root[data-theme='dark'] .status.triage_waiting,
+:root[data-theme='dark'] .status.queued,
+:root[data-theme='dark'] .status.dispensary_waiting,
+:root[data-theme='dark'] .status.payment_waiting {
+  background: rgba(250, 204, 21, 0.16);
+  color: #fde047;
+  border-color: #facc15;
+}
+
+:root[data-theme='dark'] .status.urgent,
+:root[data-theme='dark'] .status.failed,
+:root[data-theme='dark'] .status.invalid,
+:root[data-theme='dark'] .status.revoked {
+  background: rgba(248, 113, 113, 0.16);
+  color: #fca5a5;
+  border-color: #f87171;
+}
+
 :root[data-theme='dark'] .patient-profile-row:hover,
 :root[data-theme='dark'] tbody tr:hover {
   background: rgba(59, 130, 246, 0.12) !important;
@@ -2993,6 +3143,7 @@ input, select, textarea {
 
 :root[data-theme='dark'] dialog,
 :root[data-theme='dark'] .detail-dialog,
+:root[data-theme='dark'] .confirmation-dialog,
 :root[data-theme='dark'] .confirm-dialog {
   background: var(--surface) !important;
   color: var(--text-primary) !important;
@@ -3453,14 +3604,103 @@ button.back-to-top.visible {
 }
 
 /* ==========================================================================
-   SIMPLIFIED 5-STAGE CLINIC FLOW STEPPER & 5-ROLE USER STORY CARDS
+   DELTA 4 / 8 / 12-COLUMN RESPONSIVE GRID SYSTEM & 5-STAGE FLOW STEPPER
    ========================================================================== */
+
+@media (min-width: 768px) {
+  :root {
+    --columns: 8;
+    --gutter: 20px;
+    --margin: 20px;
+  }
+}
+
+@media (min-width: 1200px) {
+  :root {
+    --columns: 12;
+    --gutter: 24px;
+    --margin: 24px;
+  }
+}
+
+.workspace main {
+  padding: var(--margin) !important;
+  display: grid;
+  gap: var(--gutter);
+  align-content: start;
+  max-width: 1440px;
+  width: 100%;
+  margin-inline: auto;
+}
+
+.workspace main > .page-title,
+.workspace main > .queue-estimate {
+  margin-bottom: 0 !important;
+}
+
+.room-strip {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important;
+  gap: var(--gutter) !important;
+  margin-bottom: 0 !important;
+}
+
+.form-grid {
+  display: grid !important;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr)) !important;
+  gap: 16px var(--gutter) !important;
+}
+
+.form-grid > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .form-grid > .field,
+  .form-grid > .floating-field,
+  .form-grid > div:not(.full) {
+    grid-column: span 4;
+  }
+}
+
+@media (min-width: 1200px) {
+  .form-grid > .field,
+  .form-grid > .floating-field,
+  .form-grid > div:not(.full) {
+    grid-column: span 6;
+  }
+}
+
+.two-column {
+  display: grid !important;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr)) !important;
+  gap: var(--gutter) !important;
+  align-items: start;
+}
+
+.two-column > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .two-column > * {
+    grid-column: span 4;
+  }
+}
+
+@media (min-width: 1200px) {
+  .two-column > * {
+    grid-column: span 6;
+  }
+}
 
 .clinic-flow-stepper {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
-  margin-bottom: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 12px;
+  margin-bottom: 0;
 }
 
 .flow-step {

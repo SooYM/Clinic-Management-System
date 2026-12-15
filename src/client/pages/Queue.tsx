@@ -237,7 +237,7 @@ export default function Queue({
         >
           <span className="flow-step-num">1</span>
           <span className="flow-step-text">
-            <strong>Register &amp; Check-in</strong>
+            <strong>Check-in</strong>
             <small>Patient / Receptionist</small>
           </span>
           {dueArrivalsCount > 0 && <span className="flow-step-count">{dueArrivalsCount}</span>}
@@ -258,7 +258,7 @@ export default function Queue({
           <a className="flow-step" href="#clinical">
             <span className="flow-step-num">3</span>
             <span className="flow-step-text">
-              <strong>GP Consultation</strong>
+              <strong>Consultation</strong>
               <small>Doctor</small>
             </span>
             <span className="flow-step-count">{resource.loading ? '—' : active.length}</span>
@@ -267,7 +267,7 @@ export default function Queue({
           <div className="flow-step static">
             <span className="flow-step-num">3</span>
             <span className="flow-step-text">
-              <strong>GP Consultation</strong>
+              <strong>Consultation</strong>
               <small>Doctor</small>
             </span>
             <span className="flow-step-count">{resource.loading ? '—' : active.length}</span>
@@ -296,7 +296,7 @@ export default function Queue({
           <a className="flow-step" href="#billing">
             <span className="flow-step-num">5</span>
             <span className="flow-step-text">
-              <strong>Payment &amp; Receipt</strong>
+              <strong>Payment</strong>
               <small>Cashier</small>
             </span>
             <span className="flow-step-count">{resource.loading ? '—' : paymentCount}</span>
@@ -305,7 +305,7 @@ export default function Queue({
           <div className="flow-step static">
             <span className="flow-step-num">5</span>
             <span className="flow-step-text">
-              <strong>Payment &amp; Receipt</strong>
+              <strong>Payment</strong>
               <small>Cashier</small>
             </span>
             <span className="flow-step-count">{resource.loading ? '—' : paymentCount}</span>
