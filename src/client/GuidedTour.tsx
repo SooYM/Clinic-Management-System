@@ -7,6 +7,7 @@ interface Step {
   text: string;
   open?: string;
   section?: string;
+  route?: string;
 }
 const anchor = (name: string) => `[data-guide="${name}"]`;
 const field = (name: string) => `${anchor(`field-${name}`)}`;
@@ -153,6 +154,7 @@ const sectionGuides: Record<string, [string, string, string][]> = {
   ],
 };
 export const tourNames: Record<string, string> = {
+  workflow: 'End-to-end clinic flow (5 roles)',
   patients: 'Patient registration',
   appointments: 'Appointment booking',
   queue: 'Arrivals and queue',
@@ -163,6 +165,55 @@ export const tourNames: Record<string, string> = {
   account: 'Account security',
 };
 const tours: Record<string, Step[]> = {
+  workflow: [
+    {
+      route: 'queue',
+      target: anchor('clinic-flow-stepper'),
+      title: '1. Five-stage clinic flow bar',
+      text: 'Track every patient from Registration & Check-in -> Call to Room -> GP Consultation -> Dispensary -> Payment & Receipt. Click any stage to jump straight to that role workspace.',
+    },
+    {
+      route: 'queue',
+      section: 'check-in',
+      target: anchor('quick-check-in'),
+      title: '2. Combined arrivals & check-in (Patient & Receptionist)',
+      text: 'All patient arrivals live in one tab: approve phone QR self-registrations, confirm due appointments, or check in walk-in patients without switching pages.',
+    },
+    {
+      route: 'patients',
+      section: 'directory',
+      target: anchor('quick-patient-checkin'),
+      title: '3. One-click check-in from Patients (Receptionist)',
+      text: 'After registering a new patient or searching the directory, click Check in directly on the row to issue a queue ticket immediately.',
+    },
+    {
+      route: 'queue',
+      section: 'queue',
+      target: panel('live-queue'),
+      title: '4. Call patient to consultation room (Receptionist)',
+      text: 'In Live queue & rooms, click Call to room beside a waiting ticket, choose an available consultation room and GP, and confirm. The waiting-room TV updates automatically.',
+    },
+    {
+      route: 'clinical',
+      target: panel('assigned-patients'),
+      title: '5. GP consultation & e-prescription (Doctor)',
+      text: 'Doctors open their assigned patient here, review allergies, record vitals and SOAP notes, add prescribed medicines, and sign. Signing reserves stock and sends the visit to Dispensary.',
+    },
+    {
+      route: 'inventory',
+      section: 'dispense',
+      target: panel('patients-ready-for-dispensing'),
+      title: '6. Dispense medicines & print labels (Dispensary)',
+      text: 'Dispensary staff select the signed prescription, verify allergies and dosage instructions, dispense using FEFO stock, and print medicine labels. The visit then moves to Billing.',
+    },
+    {
+      route: 'billing',
+      section: 'checkout',
+      target: anchor('section-checkout'),
+      title: '7. Collect payment & issue receipt (Cashier)',
+      text: 'Cashiers pick the waiting patient in Patient checkout, review consultation and medicine charges, record Cash, Card or QR payment, and preview or download the official receipt.',
+    },
+  ],
   patients: [
     {
       target: '[aria-label="Search patients"]',
@@ -459,6 +510,10 @@ export function GuidedTour({
     const deadline = Date.now() + 3500;
     const update = () => {
       if (stopped) return;
+      if (step.route && location.hash.slice(1) !== step.route) {
+        location.hash = step.route;
+        return;
+      }
       if (step.section && !prepared) {
         const sectionControl = document.querySelector<HTMLButtonElement>(
           anchor(`section-${step.section}`),
@@ -560,12 +615,15 @@ export function GuidedTour({
           className="tour-spotlight"
           aria-hidden="true"
           style={{
-            left: Math.max(4, rect.left - 6),
-            top: Math.max(4, rect.top - 6),
-            width: Math.min(rect.width + 12, innerWidth - 8),
-            height: Math.min(rect.height + 12, innerHeight - 8),
+            left: Math.max(4, rect.left - 8),
+            top: Math.max(4, rect.top - 8),
+            width: Math.min(rect.width + 16, innerWidth - 8),
+            height: Math.min(rect.height + 16, innerHeight - 8),
+            borderRadius: rect.height <= 64 ? '999px' : '24px',
           }}
-        />
+        >
+          <span className="tour-spotlight-badge">{index + 1}</span>
+        </div>
       )}
       <div
         ref={card}

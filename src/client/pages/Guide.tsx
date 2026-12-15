@@ -93,16 +93,151 @@ const topics = [
     ],
   },
 ];
+const roleStories = [
+  {
+    step: '1',
+    role: 'Patient',
+    stage: 'Register, wait, consult, collect & pay',
+    story:
+      'As a Patient, I want to register quickly by QR or at reception, track my ticket on the waiting-room TV, see my doctor, collect labelled medicines, and receive a clear receipt.',
+    operations: [
+      'Scan the branch Registration QR (/register) to submit personal details and receive a reserved ticket, or register directly at reception.',
+      'Present IC/passport at the front desk so the receptionist verifies identity and activates the queue ticket.',
+      'Watch the Waiting Room TV (/display) for ticket number and consultation room announcement.',
+      'Attend consultation with the GP, then wait for Dispensary to hand over labelled medicines with dosage instructions.',
+      'Pay consultation and medicine charges at the Cashier counter (Cash, Card, or QR) and collect the official receipt.',
+    ],
+    tour: 'queue',
+  },
+  {
+    step: '2',
+    role: 'Receptionist',
+    stage: 'Check-in & Call to Room',
+    story:
+      'As a Receptionist, I want to handle QR arrivals, scheduled appointments, walk-in registration, and room calls from one combined front-desk flow so patients move smoothly to doctors.',
+    operations: [
+      'Open Today’s clinic -> Arrivals & check-in to approve pending QR self-registrations, confirm due appointments, or check in walk-ins.',
+      'For first-time walk-ins, register in Patients and click Check in directly on the patient row or confirmation banner.',
+      'Switch to Live queue & rooms, click Call to room beside the next waiting ticket, choose an available room and GP, and confirm.',
+      'Use Skip, Undo skip, or Undo call if a patient misses their call.',
+    ],
+    tour: 'queue',
+  },
+  {
+    step: '3',
+    role: 'Doctor (GP)',
+    stage: 'Consultation & e-Prescription',
+    story:
+      'As a Doctor, I want to open my assigned patient immediately, check allergies, record vitals/SOAP notes, prescribe medicines, and sign once so Dispensary receives the order automatically.',
+    operations: [
+      'Open Clinical workspace -> Assigned patients (or click Stage 3 on Today’s clinic) and select the called patient.',
+      'Review the patient banner (allergies, history) and record blood pressure, vitals, and SOAP clinical notes.',
+      'Add prescribed medicines with quantity, frequency, meal timing, and supply days; allergy and stock checks run before saving.',
+      'Click Sign consultation to lock the record, reserve prescribed stock, and automatically route the visit to Dispensary (or Payment if no medicines).',
+      'Issue Medical Certificates, referrals, or lab orders from the signed encounter when needed.',
+    ],
+    tour: 'clinical',
+  },
+  {
+    step: '4',
+    role: 'Dispensary',
+    stage: 'Verify, Dispense & Print Labels',
+    story:
+      'As Dispensary staff, I want signed prescriptions to appear automatically with allergy alerts and FEFO stock deduction so I can safely dispense medicines and print labels before billing.',
+    operations: [
+      'Open Dispensary -> Dispense medicines (Stage 4); signed GP prescriptions appear automatically.',
+      'Select the patient prescription, verify patient identity, GP instructions, and allergy alerts.',
+      'Click Dispense medicines to deduct physical stock using First Expiry, First Out (FEFO) and open printable medicine labels.',
+      'Visit automatically advances to Payment waiting; click Open patient checkout if assisting front desk.',
+    ],
+    tour: 'inventory',
+  },
+  {
+    step: '5',
+    role: 'Cashier',
+    stage: 'Checkout, Payment & Receipt',
+    story:
+      'As a Cashier, I want completed consultations and dispensed medicines to pre-fill checkout automatically so I can collect payment accurately and close the visit with a verified receipt.',
+    operations: [
+      'Open Billing & payments -> Patient checkout (Stage 5); patients waiting for payment appear automatically.',
+      'Select the patient and click Prepare checkout to populate consultation fees and dispensed medicine charges.',
+      'Review itemised charges, enter Cash, Card, or QR payment amount (or split payment totalling the exact invoice), and confirm.',
+      'Preview the receipt, download or print the PDF for the patient, and the queue ticket marks Completed.',
+    ],
+    tour: 'billing',
+  },
+];
+
 export default function Guide() {
   const modules = useModules();
   const role = useRole();
   const available = Object.entries(tourNames).filter(
-    ([id]) => modules.includes(id) || id === 'account' || (id === 'admin' && role === 'ADMIN'),
+    ([id]) =>
+      id === 'workflow' ||
+      modules.includes(id) ||
+      id === 'account' ||
+      (id === 'admin' && role === 'ADMIN'),
   );
   return (
     <>
-      <PageTitle title="User guide" />
+      <PageTitle
+        title="User guide"
+        action={
+          <button type="button" onClick={() => startTour('workflow')}>
+            Start circled flow guide
+          </button>
+        }
+      />
       <WorkspaceSections label="User guide sections">
+        <WorkspaceSection id="user-stories" label="5-Role user stories">
+          <Panel
+            title="End-to-end clinic flow: Registration -> Room -> Dispensary -> Payment"
+            action={
+              <button type="button" onClick={() => startTour('workflow')}>
+                Circle functions on screen
+              </button>
+            }
+          >
+            <p className="form-help">
+              Every patient visit follows five connected stages across five roles. Hand-offs happen
+              automatically when each role completes their action.
+            </p>
+            <div className="user-story-grid">
+              {roleStories.map((item) => {
+                const canRun =
+                  item.tour === 'queue'
+                    ? modules.includes('queue')
+                    : modules.includes(item.tour);
+                return (
+                  <article className="user-story-card" key={item.role}>
+                    <header className="user-story-head">
+                      <span className="story-step-badge">{item.step}</span>
+                      <div>
+                        <h3>{item.role}</h3>
+                        <small>{item.stage}</small>
+                      </div>
+                      {canRun && (
+                        <button
+                          type="button"
+                          className="secondary"
+                          onClick={() => startTour(item.tour)}
+                        >
+                          Circle controls
+                        </button>
+                      )}
+                    </header>
+                    <p className="story-quote">{item.story}</p>
+                    <ol className="story-steps">
+                      {item.operations.map((op) => (
+                        <li key={op}>{op}</li>
+                      ))}
+                    </ol>
+                  </article>
+                );
+              })}
+            </div>
+          </Panel>
+        </WorkspaceSection>
         <WorkspaceSection id="walkthroughs" label="Visual walkthroughs">
           <Panel title="User guide on the screen">
             <p className="form-help">

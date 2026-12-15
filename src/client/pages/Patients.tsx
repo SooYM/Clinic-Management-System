@@ -144,6 +144,8 @@ export default function Patients() {
   const registrationPanel = useRef<HTMLDivElement>(null);
   const patientFormDirty = useRef(false);
   const role = useRole();
+  const modules = useModules();
+  const canCheckIn = modules.includes('queue');
   const canEdit = true;
   const [search, setSearch] = useState('');
   const searchTerm = useDebouncedValue(search.trim());
@@ -151,6 +153,13 @@ export default function Patients() {
   const [section, setSection] = useState('directory');
   const [registrationRevision, setRegistrationRevision] = useState(0);
   const [editing, setEditing] = useState(false);
+  const [checkInBusy, setCheckInBusy] = useState<number>();
+  const [checkInError, setCheckInError] = useState('');
+  const [checkInNotice, setCheckInNotice] = useState<{
+    patient: Patient;
+    ticketNumber?: string;
+    checkedIn: boolean;
+  }>();
   const resource = useResource<Patient[]>(`/patients?search=${encodeURIComponent(searchTerm)}`);
   const patientList = useListControls(resource.data || [], {
     label: 'Patients',
@@ -219,14 +228,39 @@ export default function Patients() {
     setSection('registration');
     scrollToRegistration();
   }, []);
+  async function quickCheckIn(patient: Patient) {
+    if (checkInBusy !== undefined) return;
+    setCheckInBusy(patient.id);
+    setCheckInError('');
+    try {
+      const ticket = await api.post<{ ticketNumber?: string }>('/queue', {
+        patientId: patient.id,
+        priority: 'NORMAL',
+      });
+      window.dispatchEvent(new Event('clinic:workflow-updated'));
+      setCheckInNotice({
+        patient,
+        ticketNumber: ticket.ticketNumber,
+        checkedIn: true,
+      });
+    } catch (e) {
+      setCheckInError(e instanceof Error ? e.message : 'Could not check in patient.');
+    } finally {
+      setCheckInBusy(undefined);
+    }
+  }
   function saved(patient: Patient) {
+    const wasEditing = editing;
     patientFormDirty.current = false;
     resource.refresh();
     setSection('directory');
     setRegistrationRevision((value) => value + 1);
     setEditing(false);
-    if (editing && selected) setSelected(patient);
-    else setSelected(undefined);
+    if (wasEditing && selected) setSelected(patient);
+    else {
+      setSelected(undefined);
+      if (canCheckIn) setCheckInNotice({ patient, checkedIn: false });
+    }
   }
   return (
     <>
@@ -250,6 +284,27 @@ export default function Patients() {
         }}
       >
         <WorkspaceSection id="directory" label="Patient directory">
+          {checkInError && <ErrorNotice>{checkInError}</ErrorNotice>}
+          {checkInNotice && (
+            <div className="notice success" role="status">
+              <span>
+                {checkInNotice.checkedIn
+                  ? `${checkInNotice.patient.name} checked in${checkInNotice.ticketNumber ? ` (Ticket ${checkInNotice.ticketNumber})` : ''}.`
+                  : `${checkInNotice.patient.name} registered. Ready to check in?`}
+              </span>
+              {checkInNotice.checkedIn ? (
+                <a href="#queue">Open live queue</a>
+              ) : (
+                <button
+                  type="button"
+                  disabled={checkInBusy !== undefined}
+                  onClick={() => void quickCheckIn(checkInNotice.patient)}
+                >
+                  {checkInBusy === checkInNotice.patient.id ? 'Checking in…' : 'Check in now'}
+                </button>
+              )}
+            </div>
+          )}
           <DetailDialog
             title="Patient profile"
             open={!!selected && !editing}
@@ -430,16 +485,32 @@ export default function Patients() {
                             )}
                           </td>
                           <td>
-                            <button
-                              className="secondary"
-                              onClick={() => {
-                                setSelected(p);
-                                setSection('directory');
-                                setEditing(false);
-                              }}
-                            >
-                              Open profile
-                            </button>
+                            <div className="actions">
+                              {canCheckIn && (
+                                <button
+                                  type="button"
+                                  data-guide="quick-patient-checkin"
+                                  disabled={checkInBusy !== undefined}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    void quickCheckIn(p);
+                                  }}
+                                >
+                                  {checkInBusy === p.id ? 'Checking in…' : 'Check in'}
+                                </button>
+                              )}
+                              <button
+                                className="secondary"
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  setSelected(p);
+                                  setSection('directory');
+                                  setEditing(false);
+                                }}
+                              >
+                                Open profile
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       ))}

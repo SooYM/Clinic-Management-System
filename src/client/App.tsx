@@ -1,4 +1,13 @@
-import { useEffect, useState, lazy, Suspense } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  lazy,
+  Suspense,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import {
   Activity,
   CalendarDays,
@@ -10,6 +19,9 @@ import {
   Menu,
   X,
   HeartPulse,
+  Eye,
+  EyeOff,
+  LayoutDashboard,
 } from 'lucide-react';
 import { api, ApiError, isDemo } from './api';
 import {
@@ -28,7 +40,14 @@ import { type Reference, type User } from './types';
 import { QueueDisplay, VerifyCertificate } from './pages/Public';
 import { GuidedTour, startTour, tourNames } from './GuidedTour';
 import { ConfirmationProvider, useConfirm } from './Confirmation';
+import {
+  LiquidThemeSwitch,
+  ScrollBackToTop,
+  ImageLightbox,
+  ensureLiquidDragPhysics,
+} from './LiquidTheme';
 const Account = lazy(() => import('./pages/Account'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Admin = lazy(() => import('./pages/Admin'));
 const Queue = lazy(() => import('./pages/Queue'));
 const Patients = lazy(() => import('./pages/Patients'));
@@ -69,8 +88,15 @@ function ClinicBrand({ name, logoDataUrl }: ClinicBranding) {
     </>
   );
 }
-function Login({ onLogin }: { onLogin: (user: User) => void }) {
+function Login({
+  onLogin,
+  sessionError,
+}: {
+  onLogin: (user: User) => void;
+  sessionError?: string;
+}) {
   const [branding, setBranding] = useState<ClinicBranding>({ name: 'Clinic' });
+  const [showPassword, setShowPassword] = useState(false);
   useEffect(() => {
     if (!isDemo) return;
     const controller = new AbortController();
@@ -80,16 +106,25 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
       .catch(() => {});
     return () => controller.abort();
   }, []);
+  const marqueeText = `${branding.name} · CLINIC · `;
   return (
-    <main className="login">
-      <section className="login-context">
-        <div className={`brand clinic-brand ${branding.logoDataUrl ? 'logo-brand' : ''}`}>
-          <ClinicBrand {...branding} />
+    <main className="auth-stage">
+      <div className="auth-marquee" aria-hidden="true">
+        <div className="auth-marquee-track">
+          <span>{marqueeText.repeat(4)}</span>
+          <span>{marqueeText.repeat(4)}</span>
         </div>
-      </section>
-      <section className="login-form">
-        <div>
-          <h1>Sign in</h1>
+      </div>
+      <section className="auth-card" aria-labelledby="login-heading">
+        <header className="auth-card-head">
+          <div className={`brand clinic-brand auth-brand ${branding.logoDataUrl ? 'logo-brand' : ''}`}>
+            <ClinicBrand {...branding} />
+          </div>
+          <LiquidThemeSwitch />
+        </header>
+        <div className="auth-card-body">
+          <h1 id="login-heading">Sign in</h1>
+          {sessionError && <ErrorNotice>{sessionError}</ErrorNotice>}
           {isDemo && (
             <p className="demo-credentials">
               Demo accounts: admin@example.test, gp@example.test, reception@example.test,
@@ -99,6 +134,8 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
           )}
           <MutationForm
             label="Sign in"
+            busyLabel="Signing in…"
+            submitClassName="btn-prominent"
             onSubmit={async (f) => {
               const result = await api.post<{ user: User }>('/auth/login', {
                 email: formText(f, 'email'),
@@ -108,12 +145,43 @@ function Login({ onLogin }: { onLogin: (user: User) => void }) {
               onLogin(result.user);
             }}
           >
-            <Field label="Email address">
-              <input name="email" type="email" autoComplete="username" required autoFocus />
-            </Field>
-            <Field label="Password">
-              <input name="password" type="password" autoComplete="current-password" required />
-            </Field>
+            <div className="floating-field">
+              <input
+                id="login-email"
+                name="email"
+                type="email"
+                placeholder=" "
+                autoComplete="username"
+                required
+                autoFocus
+              />
+              <label htmlFor="login-email">Email address</label>
+            </div>
+            <div className="floating-field has-action">
+              <input
+                id="login-password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                placeholder=" "
+                autoComplete="current-password"
+                required
+              />
+              <label htmlFor="login-password">Password</label>
+              <button
+                type="button"
+                className="field-action-btn"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+                title={showPassword ? 'Hide password' : 'Show password'}
+                onClick={() => setShowPassword((prev) => !prev)}
+              >
+                {showPassword ? (
+                  <EyeOff size={18} aria-hidden="true" />
+                ) : (
+                  <Eye size={18} aria-hidden="true" />
+                )}
+              </button>
+            </div>
           </MutationForm>
           <p className="login-help">Need access? Contact your clinic administrator.</p>
         </div>
@@ -129,6 +197,21 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [activeBranch, setActiveBranch] = useState(user.branchId);
   const [branchRevision, setBranchRevision] = useState(0);
   const [tour, setTour] = useState<string>();
+  const navRef = useRef<HTMLElement>(null);
+  const pillRef = useRef<HTMLDivElement>(null);
+  const navDragRef = useRef<{
+    pointerId: number;
+    startY: number;
+    lastY: number;
+    pillStartTop: number;
+    dragging: boolean;
+    hoverHref: string;
+  } | null>(null);
+  const navJustDraggedRef = useRef(false);
+
+  useEffect(() => {
+    ensureLiquidDragPhysics();
+  }, []);
   const homePage =
     navigation.find((entry) => bootstrap.data?.modules.includes(entry.id))?.id || 'account';
   useEffect(() => {
@@ -156,23 +239,26 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
       if (
         !tourNames[next] ||
         !(
+          next === 'workflow' ||
           bootstrap.data?.modules.includes(next) ||
           next === 'account' ||
           (next === 'admin' && user.role === 'ADMIN')
         )
       )
         return;
+      const targetPage = next === 'workflow' ? (bootstrap.data?.modules.includes('queue') ? 'queue' : homePage) : next;
       setTour(next);
-      setPage(next);
+      setPage(targetPage);
       setMobileNav(false);
-      location.hash = next;
+      location.hash = targetPage;
     };
     window.addEventListener('clinic:start-tour', launch);
     return () => window.removeEventListener('clinic:start-tour', launch);
-  }, [bootstrap.data, user.role]);
+  }, [bootstrap.data, user.role, homePage]);
   useEffect(() => {
     if (
       tour &&
+      tour !== 'workflow' &&
       (tour !== page ||
         !(
           bootstrap.data?.modules.includes(tour) ||
@@ -216,9 +302,124 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
   const branch = bootstrap.data?.branches.find((b) => b.id === activeBranch);
   const modules = bootstrap.data?.modules || [];
   const allowedNavigation = navigation.filter((n) => modules.includes(n.id));
+  const mobilePinned = allowedNavigation.slice(0, 3);
+  const activeMobIdx = mobileNav
+    ? 3
+    : (() => {
+        const i = mobilePinned.findIndex((m) => m.id === page);
+        return i >= 0 ? i : 3;
+      })();
+
+  const syncNavPill = useCallback(() => {
+    const nav = navRef.current;
+    const pill = pillRef.current;
+    if (!nav || !pill) return;
+    const activeLink = nav.querySelector<HTMLAnchorElement>('a.active');
+    if (!activeLink || activeLink.offsetHeight === 0) {
+      pill.style.opacity = '0';
+      return;
+    }
+    pill.style.setProperty('--pill-y', `${activeLink.offsetTop}px`);
+    pill.style.setProperty('--pill-h', `${activeLink.offsetHeight}px`);
+    pill.style.setProperty('--pill-sx', '1');
+    pill.style.setProperty('--pill-sy', '1');
+    pill.style.opacity = '1';
+  }, []);
+
+  useLayoutEffect(() => {
+    syncNavPill();
+  }, [syncNavPill, page, mobileNav, allowedNavigation.length]);
+
+  useEffect(() => {
+    window.addEventListener('resize', syncNavPill);
+    return () => window.removeEventListener('resize', syncNavPill);
+  }, [syncNavPill]);
+
+  function onNavPointerDown(event: ReactPointerEvent<HTMLElement>) {
+    if (event.button !== 0) return;
+    const link = (event.target as HTMLElement | null)?.closest<HTMLAnchorElement>('a');
+    const nav = navRef.current;
+    const pill = pillRef.current;
+    if (!link || !nav || !pill) return;
+    const activeLink = nav.querySelector<HTMLAnchorElement>('a.active') || link;
+    navDragRef.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      lastY: event.clientY,
+      pillStartTop: activeLink.offsetHeight > 0 ? activeLink.offsetTop : link.offsetTop,
+      dragging: false,
+      hoverHref: link.getAttribute('href') || `#${page}`,
+    };
+  }
+
+  function onNavPointerMove(event: ReactPointerEvent<HTMLElement>) {
+    const state = navDragRef.current;
+    const nav = navRef.current;
+    const pill = pillRef.current;
+    if (!state || !nav || !pill || state.pointerId !== event.pointerId) return;
+    const dy = event.clientY - state.startY;
+    const vy = event.clientY - state.lastY;
+    state.lastY = event.clientY;
+    if (!state.dragging && Math.abs(dy) > 5) {
+      state.dragging = true;
+      nav.dataset.navDragging = 'true';
+      pill.dataset.dragging = 'true';
+      pill.style.opacity = '1';
+      nav.setPointerCapture(event.pointerId);
+    }
+    if (!state.dragging) return;
+    const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')].filter(
+      (a) => a.offsetHeight > 0,
+    );
+    if (!links.length) return;
+    const minTop = links[0].offsetTop;
+    const maxTop = links[links.length - 1].offsetTop;
+    const y = Math.max(minTop, Math.min(maxTop, state.pillStartTop + dy));
+    const vel = Math.min(1, Math.abs(vy) / 14);
+    pill.style.setProperty('--pill-y', `${y.toFixed(1)}px`);
+    pill.style.setProperty('--pill-sx', (1.02 - vel * 0.04).toFixed(3));
+    pill.style.setProperty('--pill-sy', (1.06 + vel * 0.16).toFixed(3));
+    const center = y + pill.offsetHeight / 2;
+    let best = links[0];
+    let bestDist = Infinity;
+    for (const a of links) {
+      const dist = Math.abs(a.offsetTop + a.offsetHeight / 2 - center);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = a;
+      }
+      delete a.dataset.dropTarget;
+    }
+    best.dataset.dropTarget = 'true';
+    state.hoverHref = best.getAttribute('href') || `#${page}`;
+  }
+
+  function onNavPointerUp(event: ReactPointerEvent<HTMLElement>) {
+    const state = navDragRef.current;
+    const nav = navRef.current;
+    const pill = pillRef.current;
+    if (!state || !nav || !pill || state.pointerId !== event.pointerId) return;
+    navDragRef.current = null;
+    if (nav.hasPointerCapture(event.pointerId)) nav.releasePointerCapture(event.pointerId);
+    delete nav.dataset.navDragging;
+    delete pill.dataset.dragging;
+    nav.querySelectorAll<HTMLAnchorElement>('a').forEach((a) => delete a.dataset.dropTarget);
+    if (state.dragging) {
+      navJustDraggedRef.current = true;
+      window.setTimeout(() => {
+        navJustDraggedRef.current = false;
+      }, 120);
+      setMobileNav(false);
+      if (state.hoverHref && state.hoverHref !== `#${page}`) {
+        location.hash = state.hoverHref.replace(/^#/, '');
+      } else {
+        syncNavPill();
+      }
+    }
+  }
   const permittedPage =
     page === 'account' ||
-    (page === 'admin' && user.role === 'ADMIN') ||
+    ((page === 'admin' || page === 'dashboard') && user.role === 'ADMIN') ||
     allowedNavigation.some((n) => n.id === page);
   return (
     <div className="app-shell">
@@ -272,11 +473,35 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
             Tenant ID #{bootstrap.data?.tenant.id} · Branch ID #{activeBranch}
           </small>
         </div>
-        <nav aria-label="Main navigation">
+        <nav
+          ref={navRef}
+          aria-label="Main navigation"
+          onDragStart={(e) => e.preventDefault()}
+          onPointerDown={onNavPointerDown}
+          onPointerMove={onNavPointerMove}
+          onPointerUp={onNavPointerUp}
+          onPointerCancel={onNavPointerUp}
+          onClick={(e) => {
+            if (navJustDraggedRef.current) e.preventDefault();
+          }}
+        >
+          <div ref={pillRef} className="nav-liquid-pill" aria-hidden="true" />
+          {user.role === 'ADMIN' && (
+            <a
+              href="#dashboard"
+              draggable={false}
+              className={page === 'dashboard' ? 'active' : ''}
+              aria-current={page === 'dashboard' ? 'page' : undefined}
+            >
+              <LayoutDashboard size={19} />
+              Dashboard
+            </a>
+          )}
           {allowedNavigation.map((n) => (
             <a
               href={`#${n.id}`}
               key={n.id}
+              draggable={false}
               className={page === n.id ? 'active' : ''}
               aria-current={page === n.id ? 'page' : undefined}
             >
@@ -285,12 +510,12 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
             </a>
           ))}
           {user.role === 'ADMIN' && (
-            <a href="#admin" className={page === 'admin' ? 'active' : ''}>
+            <a href="#admin" draggable={false} className={page === 'admin' ? 'active' : ''}>
               <Users size={19} />
               Administration
             </a>
           )}
-          <a href="#account" className={page === 'account' ? 'active' : ''}>
+          <a href="#account" draggable={false} className={page === 'account' ? 'active' : ''}>
             <LogOut size={19} />
             Account security
           </a>
@@ -332,11 +557,13 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
           </button>
           <span>
             {navigation.find((n) => n.id === page)?.label ||
-              (page === 'admin'
-                ? 'Administration'
-                : page === 'account'
-                  ? 'Account security'
-                  : 'Clinic workspace')}
+              (page === 'dashboard'
+                ? 'Dashboard'
+                : page === 'admin'
+                  ? 'Administration'
+                  : page === 'account'
+                    ? 'Account security'
+                    : 'Clinic workspace')}
           </span>
           <div>
             {permittedPage && tourNames[page] && (
@@ -348,6 +575,7 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
                 User guide
               </button>
             )}
+            <LiquidThemeSwitch />
           </div>
         </header>
         <main id="main" tabIndex={-1}>
@@ -363,6 +591,8 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
                     />
                   ) : page === 'account' ? (
                     <Account />
+                  ) : page === 'dashboard' && user.role === 'ADMIN' ? (
+                    <Dashboard />
                   ) : page === 'admin' && user.role === 'ADMIN' ? (
                     <Admin
                       isSuperAdmin={bootstrap.data?.user.isSuperAdmin === true}
@@ -392,6 +622,37 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
         </footer>
       </div>
       {tour && <GuidedTour key={tour} module={tour} role={user.role} onClose={closeTour} />}
+      <nav className="mobile-bottom" aria-label="Mobile navigation">
+        <div
+          className="mobile-bottom-pill"
+          aria-hidden="true"
+          style={{
+            width: 'calc((100% - 24px) / 4)',
+            transform: `translate3d(calc(6px + ${activeMobIdx} * (100% + 4px)), 0, 0)`,
+          }}
+        />
+        {mobilePinned.map((n) => (
+          <a
+            key={n.id}
+            href={`#${n.id}`}
+            className={!mobileNav && page === n.id ? 'active' : ''}
+            onClick={() => setMobileNav(false)}
+          >
+            <n.icon size={18} />
+            <span>{n.label.split(' ')[0]}</span>
+          </a>
+        ))}
+        <button
+          type="button"
+          className={mobileNav ? 'active' : ''}
+          onClick={() => setMobileNav((v) => !v)}
+        >
+          <Menu size={18} />
+          <span>Menu</span>
+        </button>
+      </nav>
+      <ScrollBackToTop page={page} />
+      <ImageLightbox />
     </div>
   );
 }
@@ -425,14 +686,7 @@ function ClinicApp() {
   return user ? (
     <Workspace user={user} onLogout={() => setUser(undefined)} />
   ) : (
-    <>
-      {error && (
-        <div className="login-error">
-          <ErrorNotice>{error}</ErrorNotice>
-        </div>
-      )}
-      <Login onLogin={setUser} />
-    </>
+    <Login onLogin={setUser} sessionError={error} />
   );
 }
 function Application() {

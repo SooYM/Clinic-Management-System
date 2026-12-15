@@ -117,8 +117,15 @@ export function PageTitle({
   description?: string;
   action?: ReactNode;
 }) {
+  const marquee = `${title} · `;
   return (
     <div className="page-title">
+      <div className="workspace-marquee" aria-hidden="true">
+        <div className="workspace-marquee-track">
+          <span>{marquee.repeat(5)}</span>
+          <span>{marquee.repeat(5)}</span>
+        </div>
+      </div>
       <div>
         <h1>{title}</h1>
         {description && <p>{description}</p>}
@@ -327,6 +334,8 @@ export function MutationForm({
   onSubmit,
   children,
   label = 'Save',
+  busyLabel,
+  submitClassName,
   onSuccess,
   disabled = false,
   disabledReason = 'Signed consultations are permanent. Documents can still be issued below.',
@@ -334,6 +343,8 @@ export function MutationForm({
   onSubmit: (form: FormData) => Promise<unknown>;
   children: ReactNode;
   label?: string;
+  busyLabel?: string;
+  submitClassName?: string;
   onSuccess?: () => void;
   disabled?: boolean;
   disabledReason?: string;
@@ -383,9 +394,9 @@ export function MutationForm({
       )}
       {disabled && <p className="form-help">{disabledReason}</p>}
       <div className="form-footer">
-        <button type="submit" disabled={busy || disabled}>
-          {busy ? 'Saving…' : label}
-          <ArrowRight size={16} />
+        <button type="submit" className={submitClassName} disabled={busy || disabled}>
+          {busy ? busyLabel || 'Saving…' : label}
+          <ArrowRight size={16} aria-hidden="true" />
         </button>
       </div>
     </form>

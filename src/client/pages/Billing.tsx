@@ -151,28 +151,29 @@ export default function Billing({ practitioners }: { practitioners: Reference[] 
     setHandoffMissing(false);
     setSection('checkout');
     setCheckoutKey(crypto.randomUUID());
-    setLines(
+    const nextLines =
       encounterBillingLines(visit, {
         service: defaultCategory('SERVICE'),
         product: defaultCategory('PRODUCT'),
       }) ??
-        (visit.prescriptions.length
-          ? visit.prescriptions.map((rx) => ({
-              description: rx.itemName,
-              quantity: rx.quantity,
-              unitPriceCents: rx.unitPriceCents,
-              category: defaultCategory('PRODUCT'),
-            }))
-          : [
-              {
-                description: 'Consultation',
-                quantity: 1,
-                unitPriceCents: 0,
-                category: defaultCategory('SERVICE'),
-              },
-            ]),
-    );
-    setPayments([{ method: 'CASH', amountCents: 0, reference: '' }]);
+      (visit.prescriptions.length
+        ? visit.prescriptions.map((rx) => ({
+            description: rx.itemName,
+            quantity: rx.quantity,
+            unitPriceCents: rx.unitPriceCents,
+            category: defaultCategory('PRODUCT'),
+          }))
+        : [
+            {
+              description: 'Consultation',
+              quantity: 1,
+              unitPriceCents: 0,
+              category: defaultCategory('SERVICE'),
+            },
+          ]);
+    const nextTotal = nextLines.reduce((sum, l) => sum + l.quantity * l.unitPriceCents, 0);
+    setLines(nextLines);
+    setPayments([{ method: 'CASH', amountCents: nextTotal, reference: '' }]);
     scrollToCheckout();
   }
   function scrollToCheckout() {

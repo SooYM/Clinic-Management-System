@@ -98,6 +98,13 @@ export default function Queue({
   const active = tickets.filter(
     (t) => !t.expiredAt && ['CALLED_TO_ROOM', 'IN_CONSULTATION'].includes(t.status),
   );
+  const dispensaryCount = tickets.filter(
+    (t) => !t.expiredAt && t.status === 'DISPENSARY_WAITING',
+  ).length;
+  const paymentCount = tickets.filter(
+    (t) => !t.expiredAt && t.status === 'PAYMENT_WAITING',
+  ).length;
+  const dueArrivalsCount = arrivals.data?.length || 0;
   const canCall =
     rooms.some((entry) => entry.id === Number(room)) &&
     !active.some((ticket) => ticket.roomId === Number(room)) &&
@@ -197,6 +204,16 @@ export default function Queue({
         title="Today's clinic"
         action={
           <div className="actions">
+            <button
+              type="button"
+              data-guide="quick-check-in"
+              onClick={() => setCheckIn((prev) => !prev)}
+            >
+              {checkIn ? 'Back to live queue' : 'Arrivals & check-in'}
+              {!checkIn && dueArrivalsCount > 0 && (
+                <span className="flow-badge">{dueArrivalsCount}</span>
+              )}
+            </button>
             <a
               className="button secondary"
               href={
@@ -207,38 +224,94 @@ export default function Queue({
               target={isDemo ? undefined : '_blank'}
               rel="noreferrer"
             >
-              Open waiting room display
+              Waiting room TV
             </a>
           </div>
         }
       />
-      <div className="queue-summary">
-        <div>
-          <span>Waiting for consultation</span>
-          <strong>{resource.loading ? '—' : waiting.length}</strong>
-        </div>
-        <div>
-          <span>With practitioner</span>
-          <strong>{resource.loading ? '—' : active.length}</strong>
-        </div>
-        <div>
-          <span>Dispensary & checkout</span>
-          <strong>
-            {resource.loading
-              ? '—'
-              : tickets.filter(
-                  (t) =>
-                    !t.expiredAt && ['DISPENSARY_WAITING', 'PAYMENT_WAITING'].includes(t.status),
-                ).length}
-          </strong>
-        </div>
-        <div>
-          <span>Completed today</span>
-          <strong>
-            {resource.loading ? '—' : tickets.filter((t) => t.status === 'COMPLETED').length}
-          </strong>
-        </div>
-      </div>
+      <nav className="clinic-flow-stepper" aria-label="Clinic visit flow" data-guide="clinic-flow-stepper">
+        <button
+          type="button"
+          className={`flow-step ${checkIn ? 'active' : ''}`}
+          onClick={() => setCheckIn(true)}
+        >
+          <span className="flow-step-num">1</span>
+          <span className="flow-step-text">
+            <strong>Register &amp; Check-in</strong>
+            <small>Patient / Receptionist</small>
+          </span>
+          {dueArrivalsCount > 0 && <span className="flow-step-count">{dueArrivalsCount}</span>}
+        </button>
+        <button
+          type="button"
+          className={`flow-step ${!checkIn ? 'active' : ''}`}
+          onClick={() => setCheckIn(false)}
+        >
+          <span className="flow-step-num">2</span>
+          <span className="flow-step-text">
+            <strong>Call to Room</strong>
+            <small>Receptionist</small>
+          </span>
+          <span className="flow-step-count">{resource.loading ? '—' : waiting.length}</span>
+        </button>
+        {modules.includes('clinical') ? (
+          <a className="flow-step" href="#clinical">
+            <span className="flow-step-num">3</span>
+            <span className="flow-step-text">
+              <strong>GP Consultation</strong>
+              <small>Doctor</small>
+            </span>
+            <span className="flow-step-count">{resource.loading ? '—' : active.length}</span>
+          </a>
+        ) : (
+          <div className="flow-step static">
+            <span className="flow-step-num">3</span>
+            <span className="flow-step-text">
+              <strong>GP Consultation</strong>
+              <small>Doctor</small>
+            </span>
+            <span className="flow-step-count">{resource.loading ? '—' : active.length}</span>
+          </div>
+        )}
+        {modules.includes('inventory') ? (
+          <a className="flow-step" href="#inventory">
+            <span className="flow-step-num">4</span>
+            <span className="flow-step-text">
+              <strong>Dispensary</strong>
+              <small>Dispensary</small>
+            </span>
+            <span className="flow-step-count">{resource.loading ? '—' : dispensaryCount}</span>
+          </a>
+        ) : (
+          <div className="flow-step static">
+            <span className="flow-step-num">4</span>
+            <span className="flow-step-text">
+              <strong>Dispensary</strong>
+              <small>Dispensary</small>
+            </span>
+            <span className="flow-step-count">{resource.loading ? '—' : dispensaryCount}</span>
+          </div>
+        )}
+        {modules.includes('billing') ? (
+          <a className="flow-step" href="#billing">
+            <span className="flow-step-num">5</span>
+            <span className="flow-step-text">
+              <strong>Payment &amp; Receipt</strong>
+              <small>Cashier</small>
+            </span>
+            <span className="flow-step-count">{resource.loading ? '—' : paymentCount}</span>
+          </a>
+        ) : (
+          <div className="flow-step static">
+            <span className="flow-step-num">5</span>
+            <span className="flow-step-text">
+              <strong>Payment &amp; Receipt</strong>
+              <small>Cashier</small>
+            </span>
+            <span className="flow-step-count">{resource.loading ? '—' : paymentCount}</span>
+          </div>
+        )}
+      </nav>
       <p className="queue-estimate" role="status">
         {estimate.loading
           ? 'Calculating queue estimate…'
@@ -248,47 +321,12 @@ export default function Queue({
               ? 'Queue clearance estimate needs more consultation history and an active practitioner.'
               : `Approximate queue clearance: ${estimate.data.estimatedMinutes} minutes · ${estimate.data.waiting} waiting · based on ${estimate.data.sampleCount} consultations and ${estimate.data.practitionerCount} practitioners. Individual waiting times may vary.`}
       </p>
-      <RegistrationInbox />
-      <Panel title="Appointments ready for check-in">
-        <p className="form-help">
-          Today's appointments appear when their scheduled time arrives. Confirm arrival to add the
-          patient to the waiting queue.
-        </p>
-        <ResourceState {...arrivals}>
-          {arrivals.data?.length ? (
-            <div className="consultation-history-list" role="list">
-              {arrivals.data.map((appointment) => (
-                <div className="consultation-history-row" role="listitem" key={appointment.id}>
-                  <div className="consultation-history-summary">
-                    <strong>{appointment.patientName}</strong>
-                    <small>
-                      Patient #{appointment.patientId} · {dateTime(appointment.startsAt)} ·{' '}
-                      {appointment.practitionerName}
-                    </small>
-                    {appointment.reason && <p>{appointment.reason}</p>}
-                  </div>
-                  <button
-                    className="secondary"
-                    disabled={arrivalBusy !== undefined}
-                    onClick={() => void checkInAppointment(appointment)}
-                  >
-                    {arrivalBusy === appointment.id ? 'Checking in…' : 'Check in patient'}
-                  </button>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="form-help">No appointments are due for check-in.</p>
-          )}
-        </ResourceState>
-        {arrivalError && <ErrorNotice>{arrivalError}</ErrorNotice>}
-      </Panel>
       <WorkspaceSections
         label="Clinic overview sections"
         value={checkIn ? 'check-in' : 'queue'}
         onChange={(id) => setCheckIn(id === 'check-in')}
       >
-        <WorkspaceSection id="queue" label="Live queue">
+        <WorkspaceSection id="queue" label="Live queue & rooms">
           <div className="room-strip">
             {rooms.length ? (
               rooms.map((r) => {
@@ -550,59 +588,96 @@ export default function Queue({
             </ResourceState>
           </Panel>
         </WorkspaceSection>
-        <WorkspaceSection id="check-in" label="Check in patient">
-          <Panel
-            title="Check in"
-            action={
-              modules.includes('patients') ? (
-                <a
-                  className="button"
-                  href="#patients"
-                  onClick={() =>
-                    sessionStorage.setItem(
-                      `clinic:register-patient:${api.getBranch() || 'default'}`,
-                      '1',
-                    )
+        <WorkspaceSection id="check-in" label="Arrivals & check-in">
+          <div className="combined-arrivals">
+            <RegistrationInbox />
+            <Panel title="Appointments ready for check-in">
+              <p className="form-help">
+                Today's appointments appear when their scheduled time arrives. Confirm arrival to
+                add the patient to the waiting queue.
+              </p>
+              <ResourceState {...arrivals}>
+                {arrivals.data?.length ? (
+                  <div className="consultation-history-list" role="list">
+                    {arrivals.data.map((appointment) => (
+                      <div className="consultation-history-row" role="listitem" key={appointment.id}>
+                        <div className="consultation-history-summary">
+                          <strong>{appointment.patientName}</strong>
+                          <small>
+                            Patient #{appointment.patientId} · {dateTime(appointment.startsAt)} ·{' '}
+                            {appointment.practitionerName}
+                          </small>
+                          {appointment.reason && <p>{appointment.reason}</p>}
+                        </div>
+                        <button
+                          className="secondary"
+                          disabled={arrivalBusy !== undefined}
+                          onClick={() => void checkInAppointment(appointment)}
+                        >
+                          {arrivalBusy === appointment.id ? 'Checking in…' : 'Check in patient'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="form-help">No appointments are due for check-in.</p>
+                )}
+              </ResourceState>
+              {arrivalError && <ErrorNotice>{arrivalError}</ErrorNotice>}
+            </Panel>
+            <Panel
+              title="Walk-in check-in"
+              action={
+                modules.includes('patients') ? (
+                  <a
+                    className="button"
+                    href="#patients"
+                    onClick={() =>
+                      sessionStorage.setItem(
+                        `clinic:register-patient:${api.getBranch() || 'default'}`,
+                        '1',
+                      )
+                    }
+                  >
+                    Register new patient
+                  </a>
+                ) : undefined
+              }
+            >
+              <p className="form-help">
+                A check-in stays active for 12 hours. If the patient already has an active visit,
+                continue that ticket in Live queue. Expiry keeps their clinical records.
+              </p>
+              <ResourceState {...patients}>
+                <MutationForm
+                  key={checkInRevision}
+                  label="Add to queue"
+                  onSuccess={() => {
+                    resource.refresh();
+                    setCheckIn(false);
+                    setCheckInRevision((revision) => revision + 1);
+                  }}
+                  onSubmit={(f) =>
+                    api.post('/queue', {
+                      patientId: Number(formText(f, 'patientId')),
+                      priority: formText(f, 'priority'),
+                    })
                   }
                 >
-                  Register patient
-                </a>
-              ) : undefined
-            }
-          >
-            <p className="form-help">
-              A check-in stays active for 12 hours. If the patient already has an active visit,
-              continue that ticket in Live queue. Expiry keeps their clinical records.
-            </p>
-            <ResourceState {...patients}>
-              <MutationForm
-                key={checkInRevision}
-                label="Add to queue"
-                onSuccess={() => {
-                  resource.refresh();
-                  setCheckIn(false);
-                  setCheckInRevision((revision) => revision + 1);
-                }}
-                onSubmit={(f) =>
-                  api.post('/queue', {
-                    patientId: Number(formText(f, 'patientId')),
-                    priority: formText(f, 'priority'),
-                  })
-                }
-              >
-                <div className="form-grid">
-                  <SearchablePatientSelect />
-                  <label className="field">
-                    <span>Priority</span>
-                    <select name="priority">
-                      <option>NORMAL</option>
-                      <option>URGENT</option>
-                    </select>
-                  </label>
-                </div>
-              </MutationForm>
-            </ResourceState>
-          </Panel>
+                  <div className="form-grid">
+                    <SearchablePatientSelect />
+                    <label className="field">
+                      <span>Priority</span>
+                      <select name="priority">
+                        <option>NORMAL</option>
+                        <option>URGENT</option>
+                      </select>
+                    </label>
+                  </div>
+                </MutationForm>
+              </ResourceState>
+            </Panel>
+          </div>
         </WorkspaceSection>
       </WorkspaceSections>
     </>

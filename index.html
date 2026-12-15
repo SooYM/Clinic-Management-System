@@ -1,2 +1,58 @@
 <!doctype html>
-<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="theme-color" content="#EFF6FF"/><title>Clinic Management System</title></head><body><div id="root"></div><script type="module" src="/src/client/main.tsx"></script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#EFF6FF" />
+    <title>Clinic Management System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700;1,800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var k = 'clinic2.theme.preference';
+          var saved = localStorage.getItem(k);
+          var pref = saved === 'light' || saved === 'dark' ? saved : 'system';
+          var dark =
+            pref === 'dark' ||
+            (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.dataset.appearance = pref;
+          if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+          else document.documentElement.removeAttribute('data-theme');
+          window.clinicTheme = {
+            setPreference: function (next) {
+              var v = next === 'light' || next === 'dark' ? next : 'system';
+              try {
+                if (v === 'system') localStorage.removeItem(k);
+                else localStorage.setItem(k, v);
+              } catch (e) {}
+              document.documentElement.dataset.appearance = v;
+              var isDark =
+                v === 'dark' ||
+                (v === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+              if (isDark) document.documentElement.setAttribute('data-theme', 'dark');
+              else document.documentElement.removeAttribute('data-theme');
+              window.dispatchEvent(new Event('clinic-appearance-change'));
+            },
+          };
+          var mq = window.matchMedia('(prefers-color-scheme: dark)');
+          if (mq && mq.addEventListener) {
+            mq.addEventListener('change', function () {
+              if ((document.documentElement.dataset.appearance || 'system') === 'system') {
+                window.clinicTheme.setPreference('system');
+              }
+            });
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/client/main.tsx"></script>
+  </body>
+</html>
