@@ -17,6 +17,7 @@ import {
 import { type Patient, type InventoryItem, dateTime, humanize, money } from '../types';
 import type { CatalogEntry } from '../AdminCatalogs';
 import { WorkspaceSections, WorkspaceSection } from '../WorkspaceSections';
+import ClinicalAiCheck from '../ClinicalAiCheck';
 import ClinicalDocuments from './ClinicalDocuments';
 import DocumentPreview from '../DocumentPreview';
 import PrescriptionLog from '../PrescriptionLog';
@@ -869,6 +870,7 @@ export default function Clinical({ practitionerId }: { practitionerId: number })
   const [suggestionError, setSuggestionError] = useState('');
   const suggestionRequest = useRef(0);
   const noteDirty = useRef(false);
+  const consultationWrapRef = useRef<HTMLDivElement>(null);
   const selectedPatientId = chosenPatient?.id;
   const activePatientId = useRef(selectedPatientId);
   activePatientId.current = selectedPatientId;
@@ -1035,6 +1037,7 @@ export default function Clinical({ practitionerId }: { practitionerId: number })
   const matchingRecordedPrescriptions = prescriptionList.items;
   const consultationForm = (
     <div
+      ref={consultationWrapRef}
       onChange={(event) => {
         const target = event.target;
         if (
@@ -1066,6 +1069,14 @@ export default function Clinical({ practitionerId }: { practitionerId: number })
           ) : undefined
         }
       >
+        <ClinicalAiCheck
+          key={`${selected?.id || 'new'}:${selectedPatientId || 0}`}
+          containerRef={consultationWrapRef}
+          patient={chosenPatient}
+          recordedPrescriptions={selected?.prescriptions || []}
+          medicines={items.data || []}
+          role={role}
+        />
         <MutationForm
           key={
             selected

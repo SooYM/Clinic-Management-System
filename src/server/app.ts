@@ -26,6 +26,7 @@ import { referenceRouter } from './reference-router.js';
 import { buildDocumentView } from '../shared/document-view.js';
 import { renderDocumentPdf } from './document-renderer.js';
 import { catalogRouter } from './catalog-router.js';
+import { clinicalAiRouter } from './clinical-ai-router.js';
 const asyncRoute =
   (fn: (req: Request, res: Response) => Promise<any>) =>
   (req: Request, res: Response, next: NextFunction) =>
@@ -152,6 +153,7 @@ export function createApp(service = new ClinicService()) {
   api.use(adminAnalyticsRouter());
   api.use(databaseResetRouter());
   api.use(catalogRouter());
+  api.use(clinicalAiRouter());
   api.use(registrationStaffRouter());
   api.get('/auth/me', (req, res) =>
     res.json({

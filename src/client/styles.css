@@ -366,10 +366,19 @@ legend {
 }
 .brand-logo {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   max-height: 56px;
   object-fit: contain;
   object-position: left center;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-strong, #cbd5e1);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.09);
+  overflow: hidden;
+}
+:root[data-theme='dark'] .brand-logo {
+  border-color: var(--glass-border, rgba(147, 197, 253, 0.24));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36);
 }
 .login-context .clinic-brand {
   width: 100%;
@@ -1272,6 +1281,215 @@ dd {
     padding-right: 16px;
   }
 }
+/* AI Clinical Diagnosis & Prescription Review Card */
+.ai-review-card {
+  margin: 0 0 20px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--glass-elevated);
+  border: 1px solid color-mix(in srgb, var(--brand) 30%, var(--glass-border));
+  box-shadow: var(--glass-rim), var(--glass-shadow);
+  display: grid;
+  gap: 14px;
+}
+
+.ai-review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ai-review-head h3 {
+  margin: 0 0 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  color: var(--text-primary);
+}
+
+.ai-review-head h3 svg {
+  color: var(--brand);
+}
+
+.ai-review-head .form-help {
+  margin: 0;
+}
+
+.ai-review-body {
+  display: grid;
+  gap: 14px;
+}
+
+.ai-review-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-on-soft);
+}
+
+.ai-review-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.ai-review-section {
+  padding: 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  border: 1px solid var(--border);
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.ai-review-section.danger {
+  border-color: rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.06);
+}
+
+:root[data-theme='dark'] .ai-review-section.danger {
+  background: rgba(248, 113, 113, 0.1);
+  border-color: rgba(248, 113, 113, 0.36);
+}
+
+.ai-review-section h4 {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ai-review-section ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.ai-review-disclaimer {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+@keyframes ai-orb-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ai-bar-shimmer {
+  0%, 100% { opacity: 0.35; transform: scaleX(0.96); }
+  50% { opacity: 0.95; transform: scaleX(1); }
+}
+
+.ai-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.ai-loading-dialog {
+  width: min(420px, 100%);
+  padding: 28px 24px;
+  border-radius: 20px;
+  background: var(--glass-elevated);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-rim), var(--glass-shadow-l2);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.ai-loading-orb {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.ai-loading-orb::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 3px solid transparent;
+  border-top-color: var(--brand);
+  border-right-color: color-mix(in srgb, var(--brand) 45%, transparent);
+  animation: ai-orb-spin 1s linear infinite;
+}
+
+.ai-loading-dialog h4 {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ai-loading-dialog p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.ai-loading-bars {
+  width: 100%;
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.ai-loading-bars span {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand-soft), color-mix(in srgb, var(--brand) 42%, transparent), var(--brand-soft));
+  animation: ai-bar-shimmer 1.4s ease-in-out infinite;
+}
+
+.ai-loading-bars span:nth-child(2) {
+  width: 82%;
+  justify-self: center;
+  animation-delay: 0.2s;
+}
+
+.ai-loading-bars span:nth-child(3) {
+  width: 64%;
+  justify-self: center;
+  animation-delay: 0.4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-loading-orb::before,
+  .ai-loading-bars span {
+    animation: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
@@ -3896,6 +4114,215 @@ button.back-to-top.visible {
 @media (max-width: 600px) {
   .clinic-flow-stepper {
     grid-template-columns: 1fr;
+  }
+}
+
+/* AI Clinical Diagnosis & Prescription Review Card */
+.ai-review-card {
+  margin: 0 0 20px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--glass-elevated);
+  border: 1px solid color-mix(in srgb, var(--brand) 30%, var(--glass-border));
+  box-shadow: var(--glass-rim), var(--glass-shadow);
+  display: grid;
+  gap: 14px;
+}
+
+.ai-review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ai-review-head h3 {
+  margin: 0 0 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  color: var(--text-primary);
+}
+
+.ai-review-head h3 svg {
+  color: var(--brand);
+}
+
+.ai-review-head .form-help {
+  margin: 0;
+}
+
+.ai-review-body {
+  display: grid;
+  gap: 14px;
+}
+
+.ai-review-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-on-soft);
+}
+
+.ai-review-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.ai-review-section {
+  padding: 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  border: 1px solid var(--border);
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.ai-review-section.danger {
+  border-color: rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.06);
+}
+
+:root[data-theme='dark'] .ai-review-section.danger {
+  background: rgba(248, 113, 113, 0.1);
+  border-color: rgba(248, 113, 113, 0.36);
+}
+
+.ai-review-section h4 {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ai-review-section ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.ai-review-disclaimer {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+@keyframes ai-orb-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ai-bar-shimmer {
+  0%, 100% { opacity: 0.35; transform: scaleX(0.96); }
+  50% { opacity: 0.95; transform: scaleX(1); }
+}
+
+.ai-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.ai-loading-dialog {
+  width: min(420px, 100%);
+  padding: 28px 24px;
+  border-radius: 20px;
+  background: var(--glass-elevated);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-rim), var(--glass-shadow-l2);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.ai-loading-orb {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.ai-loading-orb::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 3px solid transparent;
+  border-top-color: var(--brand);
+  border-right-color: color-mix(in srgb, var(--brand) 45%, transparent);
+  animation: ai-orb-spin 1s linear infinite;
+}
+
+.ai-loading-dialog h4 {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ai-loading-dialog p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.ai-loading-bars {
+  width: 100%;
+  display: grid;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.ai-loading-bars span {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand-soft), color-mix(in srgb, var(--brand) 42%, transparent), var(--brand-soft));
+  animation: ai-bar-shimmer 1.4s ease-in-out infinite;
+}
+
+.ai-loading-bars span:nth-child(2) {
+  width: 82%;
+  justify-self: center;
+  animation-delay: 0.2s;
+}
+
+.ai-loading-bars span:nth-child(3) {
+  width: 64%;
+  justify-self: center;
+  animation-delay: 0.4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-loading-orb::before,
+  .ai-loading-bars span {
+    animation: none !important;
   }
 }
 

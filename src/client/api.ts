@@ -111,5 +111,8 @@ class ClinicApi {
   put<T>(path: string, body: unknown) {
     return this.request<T>(path, 'PUT', body);
   }
+  delete<T>(path: string) {
+    return this.request<T>(path, 'DELETE');
+  }
 }
 export const api = new ClinicApi();

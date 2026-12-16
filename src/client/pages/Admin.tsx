@@ -23,6 +23,7 @@ import { PASSWORD_MIN_LENGTH } from '../../shared/password-policy';
 import { useListControls } from '../ListControls';
 import { useConfirm } from '../Confirmation';
 import LetterheadSettings from '../LetterheadSettings';
+import AiSettings from '../AiSettings';
 import CustomRoles from '../CustomRoles';
 import type { CustomRole } from '../../shared/custom-roles';
 interface Staff extends User {
@@ -190,6 +191,7 @@ export default function Admin({
             )}
           </Panel>
           <LetterheadSettings onSaved={onBranchCreated} />
+          <AiSettings />
         </WorkspaceSection>
         <WorkspaceSection id="staff" label="Staff accounts">
           <Panel title="Create staff account">

@@ -4,6 +4,13 @@ import { malaysiaDate } from '../shared/clinic-dates';
 import { buildDocumentView, type PrescriptionLogEvent } from '../shared/document-view';
 import { buildReceiptView } from '../shared/receipt-view';
 import { emptyLetterhead, type PrintBranding } from '../shared/letterhead';
+import {
+  aiSettingsInputSchema,
+  clinicalAiCheckInputSchema,
+  defaultAiModels,
+  maskApiKey,
+  type ClinicalAiSettingsView,
+} from '../shared/clinical-ai';
 import { demoBranding } from './demo-branding';
 import {
   expenseCreateInput,
@@ -2843,6 +2850,65 @@ export class DemoClinic {
       clinic.letterhead = letterhead;
       clinic.letterheadVersion = version + 1;
       return { ...letterhead, version: version + 1 };
+    }
+    if (route === '/admin/ai-settings' && method === 'GET') {
+      const saved = (this.state.rows as Record<string, unknown>).aiSettings as
+        | ClinicalAiSettingsView
+        | undefined;
+      return (
+        saved || {
+          configured: false,
+          provider: 'GEMINI',
+          model: defaultAiModels.GEMINI,
+          baseUrl: null,
+          maskedKey: null,
+          updatedAt: null,
+        }
+      );
+    }
+    if (route === '/admin/ai-settings' && method === 'PUT') {
+      const input = aiSettingsInputSchema.parse(body);
+      const existing = (this.state.rows as Record<string, unknown>).aiSettings as
+        | ClinicalAiSettingsView
+        | undefined;
+      if (!existing?.configured && !input.apiKey)
+        fail('Enter an API key to enable AI clinical review.', 400);
+      const next: ClinicalAiSettingsView = {
+        configured: true,
+        provider: input.provider,
+        model: input.model,
+        baseUrl: input.provider === 'OPENAI_COMPATIBLE' ? input.baseUrl : null,
+        maskedKey: input.apiKey ? maskApiKey(input.apiKey) : existing?.maskedKey || '••••••••',
+        updatedAt: new Date().toISOString(),
+      };
+      (this.state.rows as Record<string, unknown>).aiSettings = next;
+      return next;
+    }
+    if (route === '/admin/ai-settings' && method === 'DELETE') {
+      delete (this.state.rows as Record<string, unknown>).aiSettings;
+      return {
+        configured: false,
+        provider: 'GEMINI',
+        model: defaultAiModels.GEMINI,
+        baseUrl: null,
+        maskedKey: null,
+        updatedAt: null,
+      };
+    }
+    if (route === '/clinical/ai-status' && method === 'GET') {
+      const saved = (this.state.rows as Record<string, unknown>).aiSettings as
+        | ClinicalAiSettingsView
+        | undefined;
+      return saved?.configured
+        ? { configured: true, provider: saved.provider, model: saved.model }
+        : { configured: false };
+    }
+    if (route === '/clinical/ai-check' && method === 'POST') {
+      clinicalAiCheckInputSchema.parse(body);
+      fail(
+        'Live AI clinical review requires the MySQL server backend so API keys stay encrypted on the server. Browser demo cannot call external AI APIs directly.',
+        503,
+      );
     }
     if (route === '/admin/clinic' && method === 'GET') {
       const clinic = this.state.rows.tenants[0];

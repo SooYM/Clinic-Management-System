@@ -190,7 +190,9 @@ function Login({
   );
 }
 function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
-  const [page, setPage] = useState(location.hash.slice(1) || 'queue');
+  const [page, setPage] = useState(
+    location.hash.slice(1) || (user.role === 'ADMIN' ? 'dashboard' : 'queue'),
+  );
   const [mobileNav, setMobileNav] = useState(false);
   const [error, setError] = useState('');
   const bootstrap = useResource<Bootstrap>('/bootstrap');
@@ -213,7 +215,9 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
     ensureLiquidDragPhysics();
   }, []);
   const homePage =
-    navigation.find((entry) => bootstrap.data?.modules.includes(entry.id))?.id || 'account';
+    user.role === 'ADMIN'
+      ? 'dashboard'
+      : navigation.find((entry) => bootstrap.data?.modules.includes(entry.id))?.id || 'account';
   useEffect(() => {
     const refreshAccess = () => {
       if (document.visibilityState === 'visible') bootstrap.refresh();
@@ -535,6 +539,7 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
               try {
                 await api.post('/auth/logout');
                 api.setBranch(undefined);
+                history.replaceState(null, '', location.pathname + location.search);
                 onLogout();
               } catch (e) {
                 setError((e as Error).message);
