@@ -13,6 +13,18 @@ const anchor = (name: string) => `[data-guide="${name}"]`;
 const field = (name: string) => `${anchor(`field-${name}`)}`;
 const panel = (name: string) => anchor(`panel-${name}`);
 const sectionGuides: Record<string, [string, string, string][]> = {
+  dashboard: [
+    [
+      'overview',
+      'Analytics overview',
+      'Review cash-basis revenue collected, stock purchases, operating expenses, net cash income, and patient group totals for any date range.',
+    ],
+    [
+      'expenses',
+      'Clinic expenses',
+      'Record stock purchases, rent, salaries, utilities, or other operating costs so net cash income stays accurate.',
+    ],
+  ],
   patients: [
     [
       'directory',
@@ -155,6 +167,7 @@ const sectionGuides: Record<string, [string, string, string][]> = {
 };
 export const tourNames: Record<string, string> = {
   workflow: 'End-to-end clinic flow (5 roles)',
+  dashboard: 'Dashboard & analytics',
   patients: 'Patient registration',
   appointments: 'Appointment booking',
   queue: 'Arrivals and queue',
@@ -182,22 +195,22 @@ const tours: Record<string, Step[]> = {
     {
       route: 'patients',
       section: 'directory',
-      target: anchor('quick-patient-checkin'),
+      target: `${anchor('quick-patient-checkin')}, ${anchor('section-registration')}`,
       title: '3. One-click check-in from Patients (Receptionist)',
       text: 'After registering a new patient or searching the directory, click Check in directly on the row to issue a queue ticket immediately.',
     },
     {
       route: 'queue',
       section: 'queue',
-      target: panel('live-queue'),
+      target: panel('live-visit-queue'),
       title: '4. Call patient to consultation room (Receptionist)',
       text: 'In Live queue & rooms, click Call to room beside a waiting ticket, choose an available consultation room and GP, and confirm. The waiting-room TV updates automatically.',
     },
     {
       route: 'clinical',
-      target: panel('assigned-patients'),
+      target: `${panel('assigned-patients')}, ${panel('choose-patient')}`,
       title: '5. GP consultation & e-prescription (Doctor)',
-      text: 'Doctors open their assigned patient here, review allergies, record vitals and SOAP notes, add prescribed medicines, and sign. Signing reserves stock and sends the visit to Dispensary.',
+      text: 'Doctors open their assigned patient here, review allergies, record vitals and SOAP notes, run an optional consented AI check, prescribe medicines, and sign.',
     },
     {
       route: 'inventory',
@@ -209,9 +222,29 @@ const tours: Record<string, Step[]> = {
     {
       route: 'billing',
       section: 'checkout',
-      target: anchor('section-checkout'),
+      target: `${panel('patients-ready-for-billing')}, ${anchor('section-checkout')}`,
       title: '7. Collect payment & issue receipt (Cashier)',
       text: 'Cashiers pick the waiting patient in Patient checkout, review consultation and medicine charges, record Cash, Card or QR payment, and preview or download the official receipt.',
+    },
+  ],
+  dashboard: [
+    {
+      target: anchor('section-overview'),
+      section: 'overview',
+      title: 'Analytics overview',
+      text: 'Review cash-basis revenue collected, stock purchases, operating expenses, net cash income, and patient group totals for any date range.',
+    },
+    {
+      target: panel('income-and-activity'),
+      section: 'overview',
+      title: 'Filter by date range',
+      text: 'Adjust From date and To date, then click Apply dates to recalculate financial and activity totals for your clinic branch.',
+    },
+    {
+      target: anchor('section-expenses'),
+      section: 'expenses',
+      title: 'Record clinic expenses',
+      text: 'Switch to Expenses to log stock purchases, rent, salaries, utilities, or other operating costs so net income stays accurate.',
     },
   ],
   patients: [
@@ -597,20 +630,92 @@ export function GuidedTour({
     return () => window.removeEventListener('keydown', escape);
   }, [onClose]);
   if (!step) return null;
-  const cardHeight = card.current?.offsetHeight || 260;
-  const left = rect
-    ? Math.max(12, Math.min(rect.left, innerWidth - 372))
-    : Math.max(12, (innerWidth - 360) / 2);
+  const cardWidth = Math.min(372, innerWidth - 24);
+  const cardHeight = card.current?.offsetHeight || 270;
   const banner = document.querySelector('.demo-banner')?.getBoundingClientRect().bottom || 0;
-  const preferredTop = rect
-    ? rect.bottom + cardHeight + 24 < innerHeight
-      ? rect.bottom + 12
-      : Math.max(banner + 12, rect.top - cardHeight - 12)
-    : banner + 30;
-  const top = Math.max(banner + 12, Math.min(preferredTop, innerHeight - cardHeight - 12));
+  const minTop = banner + 12;
+  const maxTop = Math.max(minTop, innerHeight - cardHeight - 12);
+  const maxLeft = Math.max(12, innerWidth - cardWidth - 12);
+
+  function computeCardPosition(): { left: number; top: number } {
+    if (!rect) {
+      return {
+        left: Math.max(12, (innerWidth - cardWidth) / 2),
+        top: Math.max(minTop, Math.min(maxTop, (innerHeight - cardHeight) / 2)),
+      };
+    }
+    const pad = 16;
+    const spot = {
+      left: Math.max(4, rect.left - 8),
+      top: Math.max(4, rect.top - 8),
+      right: Math.min(innerWidth - 4, rect.right + 8),
+      bottom: Math.min(innerHeight - 4, rect.bottom + 8),
+    };
+    const clamp = (x: number, y: number) => ({
+      left: Math.max(12, Math.min(maxLeft, x)),
+      top: Math.max(minTop, Math.min(maxTop, y)),
+    });
+    const candidates = [
+      // Below spotlight
+      clamp(spot.left, spot.bottom + pad),
+      // Above spotlight
+      clamp(spot.left, spot.top - cardHeight - pad),
+      // Right of spotlight
+      clamp(spot.right + pad, spot.top),
+      // Left of spotlight
+      clamp(spot.left - cardWidth - pad, spot.top),
+      // Bottom-right corner fallback
+      clamp(maxLeft, maxTop),
+      // Top-right corner fallback
+      clamp(maxLeft, minTop),
+    ];
+    const overlapArea = (c: { left: number; top: number }) => {
+      const ix = Math.max(0, Math.min(c.left + cardWidth, spot.right + 8) - Math.max(c.left, spot.left - 8));
+      const iy = Math.max(0, Math.min(c.top + cardHeight, spot.bottom + 8) - Math.max(c.top, spot.top - 8));
+      return ix * iy;
+    };
+    let best = candidates[0];
+    let bestOverlap = overlapArea(best);
+    for (const c of candidates) {
+      const area = overlapArea(c);
+      if (area === 0) return c;
+      if (area < bestOverlap) {
+        bestOverlap = area;
+        best = c;
+      }
+    }
+    return best;
+  }
+
+  function focusHighlightedControl() {
+    const element = target.current;
+    if (!element) return;
+    const focusableSelector =
+      'input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled), a[href]';
+    const focusTarget =
+      (element.matches(focusableSelector) ? element : null) ||
+      element.querySelector<HTMLElement>(focusableSelector) ||
+      element.closest('.panel')?.querySelector<HTMLElement>(focusableSelector) ||
+      element;
+    if (!focusTarget.matches(focusableSelector) && !focusTarget.hasAttribute('tabindex')) {
+      focusTarget.setAttribute('tabindex', '-1');
+    }
+    focusTarget.scrollIntoView({
+      block: 'center',
+      inline: 'nearest',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+    focusTarget.focus({ preventScroll: true });
+    focusTarget.classList.remove('tour-focus-pulse');
+    void focusTarget.offsetWidth;
+    focusTarget.classList.add('tour-focus-pulse');
+    window.setTimeout(() => focusTarget.classList.remove('tour-focus-pulse'), 1200);
+  }
+
+  const { left, top } = computeCardPosition();
   return (
     <div className="guided-tour">
-      {rect && (
+      {rect ? (
         <div
           className="tour-spotlight"
           aria-hidden="true"
@@ -624,6 +729,8 @@ export function GuidedTour({
         >
           <span className="tour-spotlight-badge">{index + 1}</span>
         </div>
+      ) : (
+        <div className="tour-backdrop" aria-hidden="true" />
       )}
       <div
         ref={card}
@@ -664,15 +771,10 @@ export function GuidedTour({
           </p>
         )}
         <button
-          className="tour-focus"
+          type="button"
+          className="secondary tour-focus"
           disabled={!rect}
-          onClick={() => {
-            const element = target.current;
-            const control = element?.matches('input,select,textarea,button,a')
-              ? element
-              : element?.querySelector<HTMLElement>('input,select,textarea,button,a');
-            (control || element)?.focus({ preventScroll: true });
-          }}
+          onClick={focusHighlightedControl}
         >
           Focus highlighted control
         </button>

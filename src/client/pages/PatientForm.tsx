@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { FileText, Upload, X } from 'lucide-react';
 import { api } from '../api';
 import { ErrorNotice, Field, MutationForm, formText } from '../components';
 import { type Patient } from '../types';
@@ -85,6 +86,8 @@ export default function PatientForm({
   );
   const [postcodeStatus, setPostcodeStatus] = useState('');
   const [localityChoice, setLocalityChoice] = useState('');
+  const [attachedDocs, setAttachedDocs] = useState<Array<{ name: string; size: number }>>([]);
+  const docInputRef = useRef<HTMLInputElement>(null);
   const address = useRef({ city: initial?.city || '', state: initial?.state || '' });
   const autofilled = useRef<{ city?: string; state?: string }>({});
   function updateCity(value: string) {
@@ -230,11 +233,11 @@ export default function PatientForm({
           city: formText(f, 'city'),
           state: formText(f, 'state'),
           allergies: formText(f, 'allergies')
-            .split(',')
+            .split(/[,\n]+/)
             .map((s) => s.trim())
             .filter(Boolean),
           conditions: formText(f, 'conditions')
-            .split(',')
+            .split(/[,\n]+/)
             .map((s) => s.trim())
             .filter(Boolean),
           notificationConsent: f.get('notificationConsent') === 'on',
@@ -501,20 +504,86 @@ export default function PatientForm({
                 ))}
               </select>
             </Field>
-            <Field label="Allergies" hint="Separate each allergy with a comma.">
-              <input
+            <Field
+              label="Allergies"
+              hint="Separate multiple allergies with commas or new lines."
+            >
+              <textarea
                 name="allergies"
+                rows={3}
                 defaultValue={initial?.allergies?.join(', ')}
-                placeholder="e.g. Penicillin, aspirin"
+                placeholder="e.g. Penicillin, aspirin, seafood, dust mites"
               />
             </Field>
-            <Field label="Chronic conditions">
-              <input
+            <Field
+              label="Chronic conditions"
+              hint="Separate multiple chronic conditions with commas or new lines."
+            >
+              <textarea
                 name="conditions"
+                rows={3}
                 defaultValue={initial?.conditions?.join(', ')}
-                placeholder="e.g. Hypertension"
+                placeholder="e.g. Hypertension, Type 2 diabetes, asthma"
               />
             </Field>
+            <div className="doc-upload-placeholder full">
+              <div className="doc-upload-head">
+                <div>
+                  <strong>Supporting medical documents (placeholder)</strong>
+                  <small>
+                    Attach referral letters, allergy cards, or prior lab reports (PDF, PNG, JPEG).
+                    Selected files preview locally; server document vault upload is pending.
+                  </small>
+                </div>
+                <input
+                  ref={docInputRef}
+                  type="file"
+                  className="sr-only"
+                  multiple
+                  accept=".pdf,image/png,image/jpeg"
+                  onChange={(event) => {
+                    const files = Array.from(event.target.files || []);
+                    if (files.length) {
+                      setAttachedDocs((prev) => [
+                        ...prev,
+                        ...files.map((file) => ({ name: file.name, size: file.size })),
+                      ]);
+                    }
+                    event.currentTarget.value = '';
+                  }}
+                />
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => docInputRef.current?.click()}
+                >
+                  <Upload size={16} aria-hidden="true" />
+                  Upload document
+                </button>
+              </div>
+              {attachedDocs.length > 0 && (
+                <ul className="doc-upload-list">
+                  {attachedDocs.map((doc, idx) => (
+                    <li key={`${doc.name}-${idx}`}>
+                      <FileText size={15} aria-hidden="true" />
+                      <span>
+                        {doc.name} ({Math.max(1, Math.round(doc.size / 1024))} KB)
+                      </span>
+                      <button
+                        type="button"
+                        className="icon-button secondary"
+                        aria-label={`Remove ${doc.name}`}
+                        onClick={() =>
+                          setAttachedDocs((prev) => prev.filter((_, i) => i !== idx))
+                        }
+                      >
+                        <X size={14} aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </>
         )}
       </div>

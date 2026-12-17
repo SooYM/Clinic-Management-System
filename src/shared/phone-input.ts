@@ -49,6 +49,31 @@ export function splitPhone(value = '') {
     : { code: '', number: value };
 }
 
+export function formatNationalPhone(code: string, raw: string): string {
+  const trimmed = raw.trimStart();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('+') || !code) return raw;
+  const digits = trimmed.replace(/\D/g, '');
+  if (!digits) return '';
+  if (code === '+60') {
+    const hasZero = digits.startsWith('0');
+    const prefixLen = hasZero ? (digits.startsWith('03') || digits.startsWith('04') || digits.startsWith('05') || digits.startsWith('06') || digits.startsWith('07') || digits.startsWith('08') || digits.startsWith('09') ? 2 : 3) : digits.startsWith('3') || digits.startsWith('4') || digits.startsWith('5') || digits.startsWith('6') || digits.startsWith('7') || digits.startsWith('8') || digits.startsWith('9') ? 1 : 2;
+    if (digits.length <= prefixLen) return digits;
+    const prefix = digits.slice(0, prefixLen);
+    const rest = digits.slice(prefixLen);
+    const isTenDigitMobile = (hasZero ? digits.startsWith('011') : digits.startsWith('11')) && rest.length > 4;
+    const midLen = isTenDigitMobile || prefixLen === 1 || (hasZero && prefixLen === 2) ? 4 : 3;
+    if (rest.length <= midLen) return `${prefix}-${rest}`;
+    return `${prefix}-${rest.slice(0, midLen)} ${rest.slice(midLen, midLen + 5)}`;
+  }
+  if (code === '+65') {
+    return digits.length <= 4 ? digits : `${digits.slice(0, 4)}-${digits.slice(4, 12)}`;
+  }
+  if (digits.length <= 3) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+  return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6, 14)}`;
+}
+
 export function joinPhone(code: string, number: string) {
   const value = number.trim();
   if (!value) return '';

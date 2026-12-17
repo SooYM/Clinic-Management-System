@@ -3,6 +3,7 @@ import { CallChime, calledTickets, newCalledTickets } from '../call-chime';
 import { CallAnnouncements } from '../call-announcements';
 import { Volume2, ShieldCheck } from 'lucide-react';
 import { api } from '../api';
+import { LiquidThemeSwitch } from '../LiquidTheme';
 import {
   Empty,
   ErrorNotice,
@@ -122,40 +123,45 @@ export function QueueDisplay() {
   }, [resource.data, resource.error, audio, ticketBranch, displayBranch]);
   return (
     <main className="public-display">
-      <header>
-        <div className="brand">
-          {selectedBranch?.clinicName || 'Clinic'}
-          <span>Waiting room</span>
+      <header className="display-header">
+        <div className="brand display-brand">
+          <strong>{selectedBranch?.clinicName || 'Clinic'}</strong>
+          <span>Waiting room{selectedBranch ? ` · ${selectedBranch.name}` : ''}</span>
         </div>
-        <Field label="Branch">
-          <select
-            value={displayBranch || ''}
-            disabled={!branches.data?.length}
-            onChange={(event) => chooseBranch(Number(event.target.value))}
+        <div className="display-header-actions">
+          {(branches.data?.length ?? 0) > 1 && (
+            <Field label="Branch">
+              <select
+                value={displayBranch || ''}
+                disabled={!branches.data?.length}
+                onChange={(event) => chooseBranch(Number(event.target.value))}
+              >
+                {!displayBranch && <option value="">Choose branch</option>}
+                {[...(branches.data || [])]
+                  .sort((a, b) => a.id - b.id)
+                  .map((branch) => (
+                    <option key={branch.id} value={branch.id}>
+                      {branch.clinicName} · {branch.name}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+          )}
+          <button
+            className="secondary"
+            onClick={toggleAudio}
+            disabled={enablingAudio}
+            aria-pressed={audio}
           >
-            {!displayBranch && <option value="">Choose branch</option>}
-            {[...(branches.data || [])]
-              .sort((a, b) => a.id - b.id)
-              .map((branch) => (
-                <option key={branch.id} value={branch.id}>
-                  {branch.clinicName} · {branch.name}
-                </option>
-              ))}
-          </select>
-        </Field>
-        <button
-          className="secondary"
-          onClick={toggleAudio}
-          disabled={enablingAudio}
-          aria-pressed={audio}
-        >
-          <Volume2 size={20} />
-          {enablingAudio
-            ? 'Starting announcements…'
-            : audio
-              ? 'Announcements on · Disable'
-              : 'Enable announcements'}
-        </button>
+            <Volume2 size={20} />
+            {enablingAudio
+              ? 'Starting announcements…'
+              : audio
+                ? 'Announcements on · Disable'
+                : 'Enable announcements'}
+          </button>
+          <LiquidThemeSwitch />
+        </div>
       </header>
       {audioError && <ErrorNotice>{audioError}</ErrorNotice>}
       {speechError && <ErrorNotice>{speechError}</ErrorNotice>}

@@ -22,6 +22,7 @@ import {
   Eye,
   EyeOff,
   LayoutDashboard,
+  BookOpen,
 } from 'lucide-react';
 import { api, ApiError, isDemo } from './api';
 import {
@@ -46,8 +47,10 @@ import {
   ImageLightbox,
   ensureLiquidDragPhysics,
 } from './LiquidTheme';
+import { applyLogoBrandPalette } from './logo-palette';
 const Account = lazy(() => import('./pages/Account'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Guide = lazy(() => import('./pages/Guide'));
 const Admin = lazy(() => import('./pages/Admin'));
 const Queue = lazy(() => import('./pages/Queue'));
 const Patients = lazy(() => import('./pages/Patients'));
@@ -106,6 +109,9 @@ function Login({
       .catch(() => {});
     return () => controller.abort();
   }, []);
+  useEffect(() => {
+    if (branding.logoDataUrl) applyLogoBrandPalette(branding.logoDataUrl);
+  }, [branding.logoDataUrl]);
   const marqueeText = `${branding.name} · CLINIC · `;
   return (
     <main className="auth-stage">
@@ -214,6 +220,10 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
   useEffect(() => {
     ensureLiquidDragPhysics();
   }, []);
+  useEffect(() => {
+    if (!bootstrap.data) return;
+    applyLogoBrandPalette(bootstrap.data.tenant.logoDataUrl);
+  }, [bootstrap.data?.tenant.logoDataUrl]);
   const homePage =
     user.role === 'ADMIN'
       ? 'dashboard'
@@ -246,7 +256,7 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
           next === 'workflow' ||
           bootstrap.data?.modules.includes(next) ||
           next === 'account' ||
-          (next === 'admin' && user.role === 'ADMIN')
+          ((next === 'admin' || next === 'dashboard') && user.role === 'ADMIN')
         )
       )
         return;
@@ -267,7 +277,7 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
         !(
           bootstrap.data?.modules.includes(tour) ||
           tour === 'account' ||
-          (tour === 'admin' && user.role === 'ADMIN')
+          ((tour === 'admin' || tour === 'dashboard') && user.role === 'ADMIN')
         ))
     )
       setTour(undefined);
@@ -423,6 +433,7 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
   }
   const permittedPage =
     page === 'account' ||
+    page === 'guide' ||
     ((page === 'admin' || page === 'dashboard') && user.role === 'ADMIN') ||
     allowedNavigation.some((n) => n.id === page);
   return (
@@ -454,29 +465,28 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
         >
           <X size={20} />
         </button>
-        <div className="branch-label">
-          <span>Workspace</span>
-          <select
-            aria-label="Active branch"
-            value={activeBranch}
-            onChange={(e) => {
-              api.setBranch(Number(e.target.value));
-              setTour(undefined);
-              setActiveBranch(Number(e.target.value));
-              setBranchRevision((v) => v + 1);
-              bootstrap.refresh();
-            }}
-          >
-            {bootstrap.data?.branches.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </select>
-          <small>
-            Tenant ID #{bootstrap.data?.tenant.id} · Branch ID #{activeBranch}
-          </small>
-        </div>
+        {(bootstrap.data?.branches.length ?? 0) > 1 && (
+          <div className="branch-label">
+            <span>Workspace</span>
+            <select
+              aria-label="Active branch"
+              value={activeBranch}
+              onChange={(e) => {
+                api.setBranch(Number(e.target.value));
+                setTour(undefined);
+                setActiveBranch(Number(e.target.value));
+                setBranchRevision((v) => v + 1);
+                bootstrap.refresh();
+              }}
+            >
+              {bootstrap.data?.branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <nav
           ref={navRef}
           aria-label="Main navigation"
@@ -519,6 +529,15 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
               Administration
             </a>
           )}
+          <a
+            href="#guide"
+            draggable={false}
+            className={page === 'guide' ? 'active' : ''}
+            aria-current={page === 'guide' ? 'page' : undefined}
+          >
+            <BookOpen size={19} />
+            User manual
+          </a>
           <a href="#account" draggable={false} className={page === 'account' ? 'active' : ''}>
             <LogOut size={19} />
             Account security
@@ -566,18 +585,25 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
                 ? 'Dashboard'
                 : page === 'admin'
                   ? 'Administration'
-                  : page === 'account'
-                    ? 'Account security'
-                    : 'Clinic workspace')}
+                  : page === 'guide'
+                    ? 'User manual'
+                    : page === 'account'
+                      ? 'Account security'
+                      : 'Clinic workspace')}
           </span>
           <div>
+            {page !== 'guide' && (
+              <a className="button secondary guide-launch" href="#guide">
+                User manual
+              </a>
+            )}
             {permittedPage && tourNames[page] && (
               <button
                 data-guide="start-current-tour"
                 className="secondary guide-launch"
                 onClick={() => startTour(page)}
               >
-                User guide
+                Page guide
               </button>
             )}
             <LiquidThemeSwitch />
@@ -596,6 +622,8 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => void }) {
                     />
                   ) : page === 'account' ? (
                     <Account />
+                  ) : page === 'guide' ? (
+                    <Guide />
                   ) : page === 'dashboard' && user.role === 'ADMIN' ? (
                     <Dashboard />
                   ) : page === 'admin' && user.role === 'ADMIN' ? (

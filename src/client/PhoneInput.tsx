@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Field } from './components';
-import { joinPhone, phoneCountries, splitPhone } from '../shared/phone-input';
+import { formatNationalPhone, joinPhone, phoneCountries, splitPhone } from '../shared/phone-input';
 
 export default function PhoneInput({ initial = '' }: { initial?: string }) {
   const [parts, setParts] = useState(() => splitPhone(initial));
@@ -13,7 +13,11 @@ export default function PhoneInput({ initial = '' }: { initial?: string }) {
           value={parts.code}
           onChange={(event) => {
             setChanged(true);
-            setParts({ ...parts, code: event.target.value });
+            const nextCode = event.target.value;
+            setParts({
+              code: nextCode,
+              number: formatNationalPhone(nextCode, parts.number),
+            });
           }}
         >
           {phoneCountries.map(([code, country]) => (
@@ -45,7 +49,11 @@ export default function PhoneInput({ initial = '' }: { initial?: string }) {
             onChange={(event) => {
               setChanged(true);
               const number = event.target.value;
-              setParts(number.trim().startsWith('+') ? splitPhone(number) : { ...parts, number });
+              setParts(
+                number.trim().startsWith('+')
+                  ? splitPhone(number)
+                  : { ...parts, number: formatNationalPhone(parts.code, number) },
+              );
             }}
             maxLength={parts.code ? 50 - parts.code.length - 1 : 50}
             pattern={parts.code ? undefined : '\\+.*'}

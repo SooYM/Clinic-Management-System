@@ -1,98 +1,122 @@
 import { PageTitle, Panel, useModules, useRole } from '../components';
 import { startTour, tourNames } from '../GuidedTour';
 import { WorkspaceSections, WorkspaceSection } from '../WorkspaceSections';
+
+const navigationFlow = [
+  {
+    step: '1',
+    title: 'Pick your module in the left sidebar',
+    detail:
+      'Your sidebar shows only the modules enabled for your role (for example Dashboard, Clinic overview, Patients, Appointments, Clinical workspace, Dispensary, Billing & payments, or Administration). Drag or click any item to switch screens.',
+  },
+  {
+    step: '2',
+    title: 'Use the top bar for help & appearance',
+    detail:
+      'Click User manual anytime to return here, click Page guide to circle the exact buttons on your current screen, or tap/drag the Sun/Moon switch to toggle Light and Dark mode.',
+  },
+  {
+    step: '3',
+    title: 'Switch sub-tasks with section tabs',
+    detail:
+      'Inside each screen, rounded glass tabs at the top switch cleanly between related tasks (such as Live queue & rooms vs Arrivals & check-in, or Analytics vs Expenses) without losing your place.',
+  },
+  {
+    step: '4',
+    title: 'Follow the 5-stage Clinic Flow bar',
+    detail:
+      'On Today’s clinic, the 5-stage bar tracks every patient live from Check-in -> Call to Room -> Consultation -> Dispensary -> Payment. Completing an action automatically hands the patient to the next role.',
+  },
+];
+
 const topics = [
   {
-    title: 'Start a clinic shift',
-    steps: [
-      'Sign in with your staff account and choose the correct branch in the sidebar.',
-      'Numeric record IDs identify tenants, branches, patients, staff, rooms, consultations, stock, and invoices. Clinical document and queue references remain easy to recognise alongside record IDs.',
-      'Use the modules visible in your sidebar. Your administrator controls role access.',
-      'Administrators maintain billing categories, lab panels, specimen types, units and referral destinations in Catalog choices. Edit or archive choices for future forms; recorded document details stay preserved.',
-      'Administrators use Edit item in Dispensary to correct drug names, prices and reorder levels, or archive and reactivate items. Archived medicines stay in historical prescriptions but disappear from new medicine choices. Category, ingredient and unit cannot change after stock or prescribing history.',
-      'Use Account security to change your password. New passwords need at least 14 characters.',
-    ],
-  },
-  {
-    title: 'Register or update a patient',
-    module: 'patients',
-    steps: [
-      'Open Patients and search before registering, to avoid duplicate records.',
-      'Enter first and last names, then choose Malaysian or non-Malaysian.',
-      'For Malaysian patients, enter all 12 IC digits. The IC is formatted automatically; date of birth and gender are derived from it. Confirm the birth century if needed.',
-      'For non-Malaysian patients, choose country, enter passport number and record date of birth and gender manually.',
-      'Record address, phone, allergies, chronic conditions, and notification consent. Choose Phone country code before entering the number; Malaysia is the default. Other country accepts a full international number. For Malaysian five-digit postcodes, review the suggested city and state. Choose a locality when several match; unknown postcodes and non-Malaysian addresses use manual city and state. Use Open profile and Edit details for later changes.',
-      'Clinical staff can open the patient’s encounter history and load older consultations.',
-    ],
-  },
-  {
-    title: 'Book an appointment',
-    module: 'appointments',
-    steps: [
-      'Open Appointments and select Book appointment. Search by patient name, identity number, or phone.',
-      'Choose a registered GP and start and end times. Choose the room later when calling the patient.',
-      'Save the appointment. GP time conflicts are rejected. On its date, due patients appear in Clinic overview for confirmed check-in and then wait to be called.',
-      'If no GP is available, ask the administrator to create an active GP account with registration number in this branch.',
-    ],
-  },
-  {
-    title: 'Manage arrivals and rooms',
-    module: 'queue',
-    steps: [
-      'Use Clinic overview to check in a registered patient and set normal or urgent priority.',
-      'For QR arrivals, open Online registrations awaiting reception. Check the IC or passport, explicitly link an existing profile when shown, and confirm arrival to activate the same reserved ticket. A pending QR ticket is not ready to be called.',
-      'A checked-in patient is waiting for a doctor. Choose Call to room beside that patient, select an available room and doctor, then confirm the call.',
-      'Start consultation, send to dispensary or payment, then complete the visit.',
-      'Use Skip, Undo skip, or Undo call to correct a waiting-room action.',
-      'The waiting-room display shows ticket numbers and room names only. Enable the chime after opening the display. Queue estimates are approximate.',
-    ],
-  },
-  {
-    title: 'Record a GP consultation',
-    module: 'clinical',
-    steps: [
-      'Open Clinical workspace → Assigned patients to start or resume an assigned visit. You can also choose a patient manually and use Patient history or New consultation. Save before record tools unlock.',
-      'Use Add prescription for each extra medicine. Each row has its own quantity, times per day, meal timing, dosage instructions and supply days. Remove an unsaved row when needed. Recorded allergies are checked before saving.',
-      'Save as draft while charting; sign when complete. Signing reserves every prescribed medicine and sends the linked active visit to dispensary. Insufficient stock prevents signing and queue handoff together. Signed notes are permanent.',
-      'Enter blood pressure as SYS/DIA with systolic above diastolic. An unusual monitor-range warning asks you to verify the reading but does not block recording clinical extremes.',
-      'Issue medical certificates, referrals, or lab orders from the encounter. Medical certificates can hide diagnosis from employers.',
-      'Only the attending GP can issue documents from a signed consultation. New MC leave dates default to today before 5 pm Malaysia time, or tomorrow from 5 pm; review and change the date when needed.',
-      'Issuance opens a readable letter preview. Preview saved documents from history; Download PDF is a separate action in the MySQL application. Demo previews are unsigned samples with no verified PDF. Revoke incorrect documents with an audited reason.',
-    ],
-  },
-  {
-    title: 'Stock catalogue → Receive stock and dispense',
-    module: 'inventory',
-    steps: [
-      'Open Dispensary. Add medicines, consumables or retail products such as lab coats, then receive stock using batch number, expiry date, and quantity. Supplies and retail items may have no expiry. Search the catalog or filter its category.',
-      'Available quantity excludes prescription reservations. Unexpired stock is eligible physical stock; Reserved is held for signed prescriptions. Dispensing deducts physical quantities once.',
-      'Use supplies and retail stock records physical usage or issue with quantity and reason. Medicines cannot use this shortcut; they require prescription dispensing.',
-      'Available stock excludes expired batches. Refresh the catalogue to see current amounts.',
-      'Search the prescription list by patient or medicine, then select an eligible signed prescription to review patient, GP, allergies, and medicine instructions.',
-      'Dispense uses first expiry, first out. Insufficient unexpired stock blocks the operation. Successful dispensing opens medicine labels and the print dialog; choose your printer and paper size.',
-      'An empty prescription list means no undispensed signed prescriptions are available; a GP must sign the consultation first. Search Prescription history and activity for completed work. Clinic activity logs record prescribing, reservations and dispensing. The clinical Medication timeline combines prescription activity with Taken or Missed doses, patient-reported or staff-observed, without changing stock. GPs and nurses with clinical access can record doses on signed prescriptions.',
-    ],
-  },
-  {
-    title: 'Take payment and preview receipts',
-    module: 'billing',
-    steps: [
-      'Open Billing & payments and create an itemised checkout for the patient and practitioner.',
-      'Add cash, card or QR payment amounts. Full payment fills the invoice total; split amounts must equal the total exactly.',
-      'Complete checkout, preview the receipt, then download PDF when needed.',
-    ],
-  },
-  {
-    title: 'Administer the clinic',
+    title: 'Dashboard — Analytics & Expenses (Admin)',
     module: 'admin',
     steps: [
-      'Create branches and consultation rooms in Administration. Rename a room or archive it when no longer needed; a busy room cannot be changed.',
-      'Create staff accounts in their branch. Choose GP for practitioners, or Cashier for payment staff. GPs require a registration number.',
-      'Use Role module access to control navigation by role. Operational data remains branch scoped.',
-      'Deactivate accounts when access is no longer needed and inspect the audit trail for recorded actions.',
+      'Admins land directly on Dashboard after signing in.',
+      'In Analytics, set From date and To date and click Apply dates to review cash-basis revenue collected, stock purchases paid, operating expenses, net cash income, and patients by group.',
+      'Switch to Expenses to record stock purchases, rent, salaries, utilities, or other clinic costs. Void erroneous entries with an audit reason instead of deleting history.',
+    ],
+  },
+  {
+    title: 'Today’s clinic — Live Queue, Arrivals & Call to Room',
+    module: 'queue',
+    steps: [
+      'Use the 5-stage Clinic Flow bar at the top to see live counts at each stage and jump directly to Clinical workspace, Dispensary, or Billing.',
+      'Open Arrivals & check-in to approve pending QR self-registrations, confirm due appointments, or check in walk-in patients.',
+      'In Live queue & rooms, review room availability, click Call to room beside a waiting ticket, choose an available room and GP, and confirm. The Waiting Room TV (/display) announces the ticket and room automatically.',
+      'Use Skip, Undo skip, or Undo call to correct waiting-room calls.',
+    ],
+  },
+  {
+    title: 'Patients — Directory, Registration & Quick Check-in',
+    module: 'patients',
+    steps: [
+      'Search existing patients by name, IC/passport, or phone before registering to avoid duplicate profiles.',
+      'Click Check in directly on any patient row (or on the post-registration banner) to add them straight to today’s live queue.',
+      'In Patient registration, Malaysian 12-digit ICs auto-format and derive date of birth and gender; phone numbers auto-insert hyphens (-); Allergies and Chronic conditions use multi-line text boxes supporting commas or new lines.',
+      'Open profile to review demographics, allergies, chronic conditions, and past encounter history, or click Edit details to update.',
+    ],
+  },
+  {
+    title: 'Appointments — Schedule & Manage Bookings',
+    module: 'appointments',
+    steps: [
+      'Open Appointments -> Book appointment, choose a patient and registered GP, and set start and end times. Overlapping GP times are blocked automatically.',
+      'On the appointment date, due patients appear automatically under Today’s clinic -> Arrivals & check-in for one-click check-in.',
+    ],
+  },
+  {
+    title: 'Clinical workspace — Consultation, Prescriptions & AI Check (Doctor)',
+    module: 'clinical',
+    steps: [
+      'Open Assigned patients to select patients called to your room, or choose any patient manually to view Patient history or start a New consultation.',
+      'Review the patient safety banner (allergies, chronic conditions) and record vitals (blood pressure SYS/DIA, temperature), SOAP clinical notes, and prescribed medicines.',
+      'Click Check with AI at the top of the consultation panel to run an optional de-identified diagnosis, red-flag, and prescription safety review. Explicit doctor consent is required before every AI check; patient name, IC, and phone are never sent.',
+      'Save drafts while charting, then click Sign consultation to permanently lock the note, reserve prescribed stock, and automatically route the visit to Dispensary (or Billing if no medicines).',
+      'Issue Medical Certificates (MC), referral letters, or lab orders from signed encounters, and review Medication logs for dose tracking.',
+    ],
+  },
+  {
+    title: 'Dispensary — Dispense Medicines, Labels & Stock Catalogue',
+    module: 'inventory',
+    steps: [
+      'Open Dispense medicines; signed GP prescriptions appear automatically.',
+      'Select a patient, verify identity, recorded allergies, and GP dosage instructions, then click Dispense medicines to deduct stock by First Expiry, First Out (FEFO) and open printable medicine labels.',
+      'Use Stock catalogue to add medicines, consumables, or retail items, receive batches with expiry dates, or adjust prices/reorder levels (Admin).',
+      'Use Use supplies for consumables/retail usage (medicines always require signed prescriptions), and review Prescription history for completed dispensations.',
+    ],
+  },
+  {
+    title: 'Billing & payments — Checkout & Receipts (Cashier)',
+    module: 'billing',
+    steps: [
+      'Open Patient checkout; patients awaiting payment appear automatically after dispensing (or signing without medicines).',
+      'Select the patient and click Prepare checkout to auto-populate consultation and dispensed medicine charges.',
+      'Enter Cash, Card, or QR payment amounts (split payments must equal the exact total), confirm checkout, and preview or download the official PDF receipt. The visit ticket marks COMPLETED.',
+      'Search past receipts anytime under Invoice history.',
+    ],
+  },
+  {
+    title: 'Administration — Branding, AI Key, Staff, Rooms & Governance (Admin)',
+    module: 'admin',
+    steps: [
+      'Clinic settings: update clinic name, upload a clinic logo (the app colour scheme automatically adapts to your logo colour; click Remove logo to clear it), edit letterhead/footer, and enter or remove your encrypted AI provider API key (Gemini, OpenAI, or OpenAI-Compatible).',
+      'Staff accounts: create, edit, deactivate, or restore staff accounts and assign GP registration numbers or custom roles.',
+      'Branches & Consultation rooms: manage branches (the sidebar Workspace switcher appears automatically when multiple branches exist) and consultation rooms.',
+      'Catalog choices, Patient registration QR, Role access, and Audit trail: maintain billing categories/drug catalogs, share branch self-registration QR codes, configure per-role module access, and inspect immutable audit logs.',
+    ],
+  },
+  {
+    title: 'Account security',
+    steps: [
+      'Open Account security in the sidebar to change your password (minimum 14 characters).',
+      'Click the Sign out button at the bottom of the sidebar when ending your shift.',
     ],
   },
 ];
+
 const roleStories = [
   {
     step: '1',
@@ -126,13 +150,13 @@ const roleStories = [
   {
     step: '3',
     role: 'Doctor (GP)',
-    stage: 'Consultation & e-Prescription',
+    stage: 'Consultation, AI Check & e-Prescription',
     story:
-      'As a Doctor, I want to open my assigned patient immediately, check allergies, record vitals/SOAP notes, prescribe medicines, and sign once so Dispensary receives the order automatically.',
+      'As a Doctor, I want to open my assigned patient immediately, check allergies, record vitals/SOAP notes, run an optional consented AI check, prescribe medicines, and sign once so Dispensary receives the order automatically.',
     operations: [
       'Open Clinical workspace -> Assigned patients (or click Stage 3 on Today’s clinic) and select the called patient.',
       'Review the patient banner (allergies, history) and record blood pressure, vitals, and SOAP clinical notes.',
-      'Add prescribed medicines with quantity, frequency, meal timing, and supply days; allergy and stock checks run before saving.',
+      'Optionally click Check with AI at the top of the consultation panel (confirming per-use consent) to double-check diagnosis, red flags, and prescriptions.',
       'Click Sign consultation to lock the record, reserve prescribed stock, and automatically route the visit to Dispensary (or Payment if no medicines).',
       'Issue Medical Certificates, referrals, or lab orders from the signed encounter when needed.',
     ],
@@ -176,19 +200,81 @@ export default function Guide() {
       id === 'workflow' ||
       modules.includes(id) ||
       id === 'account' ||
-      (id === 'admin' && role === 'ADMIN'),
+      ((id === 'admin' || id === 'dashboard') && role === 'ADMIN'),
   );
   return (
     <>
       <PageTitle
-        title="User guide"
+        title="User manual"
+        description="Learn how to navigate the workspace, explore every system function, and follow the 5-role patient visit flow."
         action={
           <button type="button" onClick={() => startTour('workflow')}>
             Start circled flow guide
           </button>
         }
       />
-      <WorkspaceSections label="User guide sections">
+      <WorkspaceSections label="User manual sections">
+        <WorkspaceSection id="navigation" label="How to navigate">
+          <Panel
+            title="Simple 4-step navigation guide"
+            action={
+              <button type="button" onClick={() => startTour('workflow')}>
+                Circle controls on screen
+              </button>
+            }
+          >
+            <p className="form-help">
+              New to the system? Follow these four steps to move effortlessly between screens and
+              daily clinic tasks.
+            </p>
+            <div className="nav-edu-grid">
+              {navigationFlow.map((item) => (
+                <article className="nav-edu-card" key={item.step}>
+                  <span className="story-step-badge">{item.step}</span>
+                  <div>
+                    <h3>{item.title}</h3>
+                    <p>{item.detail}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </Panel>
+          <Panel title="Quick start by role">
+            <div className="visual-guide-list">
+              {role === 'ADMIN' && (
+                <button className="secondary" onClick={() => startTour('dashboard')}>
+                  Dashboard &amp; analytics
+                  <span>Circle controls</span>
+                </button>
+              )}
+              {modules.includes('queue') && (
+                <button className="secondary" onClick={() => startTour('queue')}>
+                  Reception: Arrivals &amp; Call to room
+                  <span>Circle controls</span>
+                </button>
+              )}
+              {modules.includes('clinical') && (
+                <button className="secondary" onClick={() => startTour('clinical')}>
+                  Doctor: Consultation &amp; AI check
+                  <span>Circle controls</span>
+                </button>
+              )}
+              {modules.includes('inventory') && (
+                <button className="secondary" onClick={() => startTour('inventory')}>
+                  Dispensary: Dispense &amp; Labels
+                  <span>Circle controls</span>
+                </button>
+              )}
+              {modules.includes('billing') && (
+                <button className="secondary" onClick={() => startTour('billing')}>
+                  Cashier: Checkout &amp; Receipt
+                  <span>Circle controls</span>
+                </button>
+              )}
+            </div>
+          </Panel>
+        </WorkspaceSection>
+
         <WorkspaceSection id="user-stories" label="5-Role user stories">
           <Panel
             title="End-to-end clinic flow: Registration -> Room -> Dispensary -> Payment"
@@ -238,27 +324,12 @@ export default function Guide() {
             </div>
           </Panel>
         </WorkspaceSection>
-        <WorkspaceSection id="walkthroughs" label="Visual walkthroughs">
-          <Panel title="User guide on the screen">
+
+        <WorkspaceSection id="instructions" label="All system functions">
+          <Panel title="Complete function manual">
             <p className="form-help">
-              Choose a walkthrough to circle the actual controls. Use Next, Back or Close; nothing
-              is saved by the guide.
-            </p>
-            <div className="visual-guide-list">
-              {available.map(([id, label]) => (
-                <button className="secondary" key={id} onClick={() => startTour(id)}>
-                  {label}
-                  <span>User guide</span>
-                </button>
-              ))}
-            </div>
-          </Panel>
-        </WorkspaceSection>
-        <WorkspaceSection id="instructions" label="Written instructions">
-          <Panel title="Using your clinic workspace">
-            <p className="form-help">
-              Choose a topic below. Staff permissions may limit the actions available to your
-              account.
+              Expand any module below to see how every feature works. Your sidebar shows modules
+              permitted for your role.
             </p>
             <div className="guide-topics">
               {topics
@@ -269,7 +340,7 @@ export default function Guide() {
                     (topic.module === 'admin' && role === 'ADMIN'),
                 )
                 .map((topic) => (
-                  <details key={topic.title}>
+                  <details key={topic.title} open={topic.module === 'admin' && role === 'ADMIN'}>
                     <summary>{topic.title}</summary>
                     <ol>
                       {topic.steps.map((step) => (
@@ -278,6 +349,23 @@ export default function Guide() {
                     </ol>
                   </details>
                 ))}
+            </div>
+          </Panel>
+        </WorkspaceSection>
+
+        <WorkspaceSection id="walkthroughs" label="Visual walkthroughs">
+          <Panel title="Interactive circled screen guides">
+            <p className="form-help">
+              Choose a walkthrough to circle the actual controls on screen. Use Next, Back or Close;
+              nothing is saved by the guide.
+            </p>
+            <div className="visual-guide-list">
+              {available.map(([id, label]) => (
+                <button className="secondary" key={id} onClick={() => startTour(id)}>
+                  {label}
+                  <span>Circle controls</span>
+                </button>
+              ))}
             </div>
           </Panel>
         </WorkspaceSection>
